@@ -1,275 +1,181 @@
 "use client";
 
-import { Bot, X, Send, Mic, MicOff, Volume2, VolumeX, History, Home, Trash2, ArrowRight } from 'lucide-react';
-import Link from 'next/link';
-import { OPEN_ASSISTANT_EVENT } from './assistantEvents';
-import { type FormEvent, useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { cn } from '@/infrastructure/security/headers';
-import { useRouter } from 'next/navigation';
+import Link from "next/link";
+import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import {
+  ArrowRight, Bot, Check, Copy, ExternalLink, Maximize2, Mic, MicOff, Minimize2, RotateCcw, Send, Square,
+  Trash2, Volume2, VolumeX, X,
+} from "lucide-react";
+import { cn } from "@/infrastructure/security/headers";
+import { OPEN_ASSISTANT_EVENT } from "./assistantEvents";
+
+/*
+ * The site's AI assistant and search.
+ * Matching pages arrive first, then the written answer streams in (see /api/v1/ai/chat).
+ * The conversation is kept for this browser tab, so it survives page changes and reloads.
+ */
 
 type PageLink = { title: string; href: string; type: string; snippet: string };
-const PAGE_TYPE_LABEL: Record<string, string> = { project: "Project", research: "Research", blog: "Article", page: "Page" };
-
-const SUGGESTIONS = [
-  "Find his health projects",
-  "What is Aime building right now?",
-  "What problems does his research solve?",
-  "How do I get in touch?"
-];
-
-const FOLLOW_UP_SUGGESTIONS: Record<string, string[]> = {
-  "projects": ["Tell me about INEZA AI", "What does DukaAI do?", "Go to projects page"],
-  "security": ["How does Aime keep people's data safe?", "Show me his security certificates", "Go to resume"],
-  "cloud": ["What is his climate research about?", "Which tools does he use?", "Show me the research page"],
-  "contact": ["What is your LinkedIn?", "Send me to the contact form"],
+type Message = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  pages?: PageLink[];
+  /** "streaming" while the answer arrives; "error" when it couldn't be answered. */
+  status?: "streaming" | "done" | "error";
 };
 
-// Web Speech API Types
-interface SpeechRecognitionEvent extends Event {
-  results: {
-    [key: number]: {
-      [key: number]: {
-        transcript: string;
-      };
-    };
-  };
-}
+const STORAGE_KEY = "aimeserge:assistant:v1";
+const PAGE_TYPE_LABEL: Record<string, string> = { project: "Project", research: "Research", blog: "Article", page: "Page", link: "External link" };
 
-interface SpeechRecognition extends EventTarget {
+const STARTERS = [
+  "What is Aime building right now?",
+  "Find his health projects",
+  "What does his research show?",
+  "How can I work with Aime?",
+];
+
+const QUICK_LINKS = [
+  { label: "Projects", href: "/projects" },
+  { label: "Research", href: "/research" },
+  { label: "Resume", href: "/resume" },
+  { label: "Contact", href: "/contact" },
+];
+
+// ─── Web Speech API (voice input and read-aloud) ─────────────────────────
+interface SpeechRecognitionResultEvent extends Event {
+  results: { [i: number]: { [j: number]: { transcript: string } } };
+}
+interface SpeechRecognitionLike extends EventTarget {
   continuous: boolean;
   interimResults: boolean;
   lang: string;
   onstart: () => void;
   onend: () => void;
-  onresult: (event: SpeechRecognitionEvent) => void;
+  onresult: (event: SpeechRecognitionResultEvent) => void;
   onerror: ((event: Event & { error?: string }) => void) | null;
   start: () => void;
   stop: () => void;
 }
+type WindowWithSpeech = Window & {
+  SpeechRecognition?: new () => SpeechRecognitionLike;
+  webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+};
 
-interface WindowWithSpeech extends Window {
-  SpeechRecognition?: new () => SpeechRecognition;
-  webkitSpeechRecognition?: new () => SpeechRecognition;
-  webkitAudioContext?: typeof AudioContext;
+// ─── Answer formatting: paragraphs, "- " bullets, **bold**, links ────────
+// Built from React elements only (no raw HTML), so an answer can't inject markup.
+// Links are allowed only to pages on this site or to links the search returned.
+
+const INTERNAL = /^\/(projects|research|blog|about|resume|contact|terminal)(\/[\w-]+)?\/?(#[\w-]+)?$/;
+
+function inline(text: string, allowed: Set<string>, close: () => void, keyBase: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  // [label](href) | **bold** | /internal/path | https://link
+  const re = /\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*|(\/(?:projects|research|blog|about|resume|contact|terminal)(?:\/[\w-]+)?)|(https?:\/\/[^\s)]+)/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  let n = 0;
+  const link = (href: string, label: string) => {
+    const key = `${keyBase}-${n++}`;
+    const clean = href.replace(/[.,;:!?]+$/, "");
+    if (INTERNAL.test(clean)) {
+      return <Link key={key} href={clean} onClick={close} className="font-medium text-cyan-300 underline decoration-cyan-500/40 underline-offset-2 hover:decoration-cyan-300">{label}</Link>;
+    }
+    if (allowed.has(clean)) {
+      return <a key={key} href={clean} target="_blank" rel="noopener noreferrer" className="font-medium text-cyan-300 underline decoration-cyan-500/40 underline-offset-2 hover:decoration-cyan-300">{label}</a>;
+    }
+    return <span key={key}>{label}</span>;
+  };
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    if (m[1] && m[2]) out.push(link(m[2], m[1]));
+    else if (m[3]) out.push(<strong key={`${keyBase}-${n++}`} className="font-semibold text-white">{m[3]}</strong>);
+    else if (m[4]) out.push(link(m[4], m[4]));
+    else if (m[5]) out.push(link(m[5], m[5].replace(/^https?:\/\/(www\.)?/, "")));
+    last = re.lastIndex;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
 }
 
-/**
- * Voice Visualizer Component
- * Provides real-time haptic/visual feedback during voice input and processing.
- */
-function VoiceVisualizer({ isActive, isProcessing }: { isActive: boolean; isProcessing?: boolean }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const animationRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (!isActive || !canvasRef.current) return;
-
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let audioContext: AudioContext;
-    let analyser: AnalyserNode;
-    let dataArray: Uint8Array<ArrayBuffer>;
-
-    const startAudio = async () => {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const AudioContextClass = window.AudioContext || (window as WindowWithSpeech).webkitAudioContext;
-        if (!AudioContextClass) return;
-        
-        audioContext = new AudioContextClass();
-        analyser = audioContext.createAnalyser();
-        const source = audioContext.createMediaStreamSource(stream);
-        source.connect(analyser);
-        analyser.fftSize = 64;
-        const bufferLength = analyser.frequencyBinCount;
-        dataArray = new Uint8Array(bufferLength) as Uint8Array<ArrayBuffer>;
-
-        const draw = () => {
-          animationRef.current = requestAnimationFrame(draw);
-          analyser.getByteFrequencyData(dataArray);
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          
-          const barWidth = (canvas.width / bufferLength) * 2.5;
-          let barHeight;
-          let x = 0;
-
-          for (let i = 0; i < bufferLength; i++) {
-            barHeight = dataArray[i] / 2;
-            if (isProcessing) {
-              const pulse = Math.sin(Date.now() / 100) * 10 + 20;
-              barHeight = pulse;
-              ctx.fillStyle = `rgba(16, 185, 129, ${barHeight / 50})`;
-            } else {
-              ctx.fillStyle = `rgba(6, 182, 212, ${barHeight / 100})`;
-            }
-            ctx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
-            x += barWidth + 1;
-          }
-        };
-        draw();
-      } catch (err) {
-        console.error("Visualizer audio access denied:", err);
-      }
-    };
-
-    startAudio();
-
-    return () => {
-      if (animationRef.current) cancelAnimationFrame(animationRef.current);
-      if (audioContext) audioContext.close();
-    };
-  }, [isActive, isProcessing]);
-
-  return <canvas ref={canvasRef} width="100" height="30" className={cn("opacity-80 transition-opacity", isProcessing ? "animate-pulse" : "")} />;
+function RichText({ text, pages, close }: { text: string; pages?: PageLink[]; close: () => void }) {
+  const allowed = new Set((pages ?? []).map((p) => p.href));
+  const blocks: ReactNode[] = [];
+  let bullets: string[] = [];
+  const flush = (key: string) => {
+    if (!bullets.length) return;
+    blocks.push(
+      <ul key={key} className="my-1.5 list-disc space-y-1 pl-5 marker:text-cyan-500">
+        {bullets.map((b, i) => <li key={i}>{inline(b, allowed, close, `${key}-${i}`)}</li>)}
+      </ul>,
+    );
+    bullets = [];
+  };
+  text.split("\n").forEach((raw, i) => {
+    const line = raw.trim();
+    const bullet = line.match(/^(?:[-*•]|\d+[.)])\s+(.*)$/);
+    if (bullet) return void bullets.push(bullet[1]);
+    flush(`ul-${i}`);
+    if (line) blocks.push(<p key={`p-${i}`} className="my-1 first:mt-0 last:mb-0">{inline(line.replace(/^#+\s*/, ""), allowed, close, `p-${i}`)}</p>);
+  });
+  flush("ul-end");
+  return <div className="leading-relaxed">{blocks}</div>;
 }
 
-interface ConversationWindow {
-  id: string;
-  messages: Array<{ role: string; content: string }>;
-  title: string;
-  timestamp: number;
+/** Next questions, based on what the last answer linked to. */
+function followUps(last?: Message): string[] {
+  if (!last || last.role !== "assistant" || last.status !== "done") return [];
+  const pages = last.pages ?? [];
+  const project = pages.find((p) => p.type === "project");
+  const research = pages.find((p) => p.type === "research");
+  const out: string[] = [];
+  if (project) out.push(`Tell me more about ${project.title}`);
+  if (research) out.push("What did the research find?");
+  if (project && !research) out.push(`What problem does ${project.title} solve?`);
+  if (!pages.some((p) => p.href === "/contact")) out.push("How can I work with Aime?");
+  return out.slice(0, 3);
 }
+
+const newId = () => `m-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
 export default function AIChat({ defaultOpen = false }: { defaultOpen?: boolean }) {
-  const router = useRouter();
-  const [isMounted, setIsMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(defaultOpen);
+  const [expanded, setExpanded] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
   const [isListening, setIsListening] = useState(false);
-  const [isSpeaking, setIsSpeaking] = useState(false);
-  const [lastFollowUps, setLastFollowUps] = useState<string[]>([]);
-  const [voiceTranscript, setVoiceTranscript] = useState('');
-  const [conversationHistory, setConversationHistory] = useState<ConversationWindow[]>([]);
-  const [currentWindowId, setCurrentWindowId] = useState<string>('main');
-  
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  // Voice input uses the browser's built-in speech recognition (free; no server upload).
-  const recognitionRef = useRef<SpeechRecognition | null>(null);
+  const [readAloud, setReadAloud] = useState(false);
   const [speechSupported, setSpeechSupported] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  // Saving starts only after the saved conversation has been read, so it is never overwritten by the empty start.
+  const [restored, setRestored] = useState(false);
+
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const launcherRef = useRef<HTMLButtonElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const messagesRef = useRef<Message[]>([]);
+  messagesRef.current = messages;
+
+  // Restore this tab's conversation (an unfinished answer is dropped).
   useEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "[]") as Message[];
+      if (Array.isArray(saved)) setMessages(saved.filter((m) => m.status !== "streaming").slice(-30));
+    } catch { /* storage blocked: start fresh */ }
+    setRestored(true);
     const w = window as WindowWithSpeech;
     setSpeechSupported(Boolean(w.SpeechRecognition || w.webkitSpeechRecognition));
   }, []);
-  const chatRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
 
-  // Chat state management
-  const [messages, setMessages] = useState<Array<{ 
-    id?: string; 
-    role: string; 
-    content: string;
-    pages?: PageLink[];
-    toolInvocations?: Array<{ toolCallId: string; toolName: string; state: string }>;
-  }>>([]);
-  const [input, setInput] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setInput(e.target.value);
-  };
-
-  // Keep the latest messages in a ref so voice callbacks never send a stale history.
-  const messagesRef = useRef(messages);
-  useEffect(() => { messagesRef.current = messages; }, [messages]);
-
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    void sendMessage(input);
-  };
-
-  // Single entry point for typed questions, voice and suggestion buttons.
-  const sendMessage = async (text: string) => {
-    if (!text.trim() || isLoading) return;
-
-    const userMessage = { id: `msg-${Date.now()}`, role: 'user', content: text.trim() };
-    setIsLoading(true);
-    const newMessages = [...messagesRef.current, userMessage];
-    setMessages(newMessages);
-    setInput('');
-    
-    try {
-      const response = await fetch('/api/v1/ai/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        // Send only the recent turns the server accepts (user/assistant, last 20).
-        body: JSON.stringify({
-          messages: newMessages
-            .filter((m) => (m.role === 'user' || m.role === 'assistant') && m.content.trim())
-            .slice(-20)
-            .map(({ role, content }) => ({ role, content: content.slice(0, 4000) })),
-        })
-      });
-      
-      const data = await response.json().catch(() => null) as { text?: string; pages?: PageLink[]; error?: string } | null;
-      const reply = response.ok && data?.text
-        ? data.text
-        : data?.error || "Sorry, I couldn't answer just now. Please try again, or use the contact page.";
-      const assistantMessage = {
-        id: `msg-${Date.now() + 1}`,
-        role: 'assistant',
-        content: reply,
-        pages: response.ok ? data?.pages ?? [] : [],
-      };
-      setMessages([...newMessages, assistantMessage]);
-      if (response.ok) handleAssistantMessage(reply);
-    } catch (err) {
-      console.error("Chat error:", err);
-      setMessages([...newMessages, {
-        id: `msg-${Date.now() + 1}`,
-        role: 'assistant',
-        content: "I couldn't reach the server. Check your connection and try again.",
-      }]);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // Focus Trap & Keyboard Nav
   useEffect(() => {
-    if (!isOpen) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsOpen(false);
-      
-      if (e.key === 'Tab') {
-        const focusable = chatRef.current?.querySelectorAll('button, input, [tabindex="0"]');
-        if (!focusable) return;
-        const first = focusable[0] as HTMLElement;
-        const last = focusable[focusable.length - 1] as HTMLElement;
-
-        if (e.shiftKey && document.activeElement === first) {
-          last.focus();
-          e.preventDefault();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          first.focus();
-          e.preventDefault();
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
-
-  // Audio Feedback Cues
-  const playCue = (type: 'start' | 'stop' | 'success') => {
-    const frequencies = { start: 440, stop: 330, success: 550 };
-    const AudioContextClass = window.AudioContext || (window as unknown as WindowWithSpeech).webkitAudioContext;
-    if (!AudioContextClass) return;
-    const ctx = new AudioContextClass();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    
-    osc.frequency.setValueAtTime(frequencies[type], ctx.currentTime);
-    gain.gain.setValueAtTime(0.1, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
-    
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.2);
-  };
+    if (!restored) return;
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages.filter((m) => m.status !== "streaming").slice(-30)));
+    } catch { /* storage full or blocked: the chat still works */ }
+  }, [messages, restored]);
 
   // Open from the header, the phone menu or the keyboard shortcut.
   useEffect(() => {
@@ -278,310 +184,389 @@ export default function AIChat({ defaultOpen = false }: { defaultOpen?: boolean 
     return () => window.removeEventListener(OPEN_ASSISTANT_EVENT, open);
   }, []);
 
+  // Focus the box when opened; give focus back to the button when closed.
+  const wasOpen = useRef(isOpen);
   useEffect(() => {
-    if (isOpen) setTimeout(() => inputRef.current?.focus(), 150);
+    if (isOpen) setTimeout(() => inputRef.current?.focus(), 120);
+    else if (wasOpen.current) launcherRef.current?.focus();
+    wasOpen.current = isOpen;
   }, [isOpen]);
 
-  // Fix hydration mismatch
   useEffect(() => {
-    setIsMounted(true);
-  }, []);
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, isLoading]);
 
-  const playTTS = useCallback((text: string) => {
-    if (!isSpeaking || typeof window === 'undefined') return;
+  // Esc closes; on phones the page behind doesn't scroll while the chat is open.
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setIsOpen(false); };
+    window.addEventListener("keydown", onKey);
+    const small = window.matchMedia("(max-width: 639px)").matches;
+    const before = document.body.style.overflow;
+    if (small) document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      if (small) document.body.style.overflow = before;
+    };
+  }, [isOpen]);
+
+  // Grow the box with the question, up to four lines.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 112)}px`;
+  }, [input]);
+
+  const close = useCallback(() => setIsOpen(false), []);
+
+  const speak = useCallback((text: string) => {
+    if (!readAloud || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text.replace(/\*\*|\[|\]\([^)]*\)/g, ""));
+    const voices = window.speechSynthesis.getVoices();
+    u.voice = voices.find((v) => v.lang.startsWith("en") && /google|natural/i.test(v.name)) || voices.find((v) => v.lang.startsWith("en")) || null;
+    window.speechSynthesis.speak(u);
+  }, [readAloud]);
+
+  const update = (id: string, patch: (m: Message) => Partial<Message>) =>
+    setMessages((all) => all.map((m) => (m.id === id ? { ...m, ...patch(m) } : m)));
+
+  const send = useCallback(async (raw: string) => {
+    const text = raw.trim();
+    if (!text || isLoading) return;
+    const user: Message = { id: newId(), role: "user", content: text };
+    const answer: Message = { id: newId(), role: "assistant", content: "", pages: [], status: "streaming" };
+    const history = [...messagesRef.current.filter((m) => m.status !== "error"), user];
+    setMessages([...messagesRef.current, user, answer]);
+    setInput("");
+    setIsLoading(true);
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+    let finalText = "";
     try {
-      // Cancel any ongoing speech
-      window.speechSynthesis.cancel();
-      
-      const utterance = new SpeechSynthesisUtterance(text);
-      // Try to find a nice English voice
-      const voices = window.speechSynthesis.getVoices();
-      const preferredVoice = voices.find(v => v.lang.startsWith('en') && v.name.includes('Google')) || 
-                        voices.find(v => v.lang.startsWith('en')) ||
-                        voices[0];
-      
-      if (preferredVoice) utterance.voice = preferredVoice;
-      utterance.rate = 1.0;
-      utterance.pitch = 1.0;
-      
-      window.speechSynthesis.speak(utterance);
+      const res = await fetch("/api/v1/ai/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          messages: history
+            .filter((m) => m.content.trim())
+            .slice(-20)
+            .map(({ role, content }) => ({ role, content: content.slice(0, 4000) })),
+        }),
+      });
+      if (!res.ok || !res.body) {
+        const data = await res.json().catch(() => null) as { error?: string } | null;
+        throw new Error(data?.error || "Sorry, I couldn't answer just now.");
+      }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const event = JSON.parse(line) as { type: string; pages?: PageLink[]; delta?: string };
+          if (event.type === "pages") update(answer.id, () => ({ pages: event.pages ?? [] }));
+          if (event.type === "text" && event.delta) {
+            finalText += event.delta;
+            update(answer.id, (m) => ({ content: m.content + event.delta }));
+          }
+        }
+      }
+      update(answer.id, () => ({ status: "done" }));
+      speak(finalText);
     } catch (err) {
-      console.error('TTS Playback error:', err);
+      if (controller.signal.aborted) {
+        update(answer.id, (m) => ({ status: "done", content: m.content || "Stopped." }));
+      } else {
+        update(answer.id, () => ({
+          status: "error",
+          content: err instanceof Error && err.message !== "Failed to fetch" ? err.message : "I couldn't reach the server. Check your connection and try again.",
+        }));
+      }
+    } finally {
+      abortRef.current = null;
+      setIsLoading(false);
     }
-  }, [isSpeaking]);
+  }, [isLoading, speak]);
 
-  const handleAssistantMessage = useCallback((content: string) => {
-    if (isSpeaking && content) {
-      void playTTS(content);
-    }
+  const stop = () => abortRef.current?.abort();
 
-    // Dynamic Navigation detection (simple regex as tool call might be hidden in stream metadata but content can imply)
-    if (content.toLowerCase().includes("navigating to /contact")) router.push('/contact');
-    if (content.toLowerCase().includes("navigating to /projects")) router.push('/projects');
-    if (content.toLowerCase().includes("navigating to /resume")) router.push('/resume');
-
-    const lowerContent = content.toLowerCase();
-    let foundFollowUps: string[] = [];
-    if (lowerContent.includes("project")) foundFollowUps = FOLLOW_UP_SUGGESTIONS.projects;
-    else if (lowerContent.includes("security") || lowerContent.includes("protect")) foundFollowUps = FOLLOW_UP_SUGGESTIONS.security;
-    else if (lowerContent.includes("cloud") || lowerContent.includes("aws") || lowerContent.includes("gcp")) foundFollowUps = FOLLOW_UP_SUGGESTIONS.cloud;
-    else if (lowerContent.includes("contact") || lowerContent.includes("reach")) foundFollowUps = FOLLOW_UP_SUGGESTIONS.contact;
-
-    setLastFollowUps(foundFollowUps.slice(0, 3));
-  }, [isSpeaking, playTTS, router]);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
-
-  const clearChat = () => {
-    if (messages.length > 0 && currentWindowId === 'main') {
-      const newWindow: ConversationWindow = {
-        id: `window-${Date.now()}`,
-        messages: [...messages],
-        title: messages[0]?.content?.substring(0, 40) + '...' || 'Untitled Chat',
-        timestamp: Date.now(),
-      };
-      setConversationHistory(prev => [newWindow, ...prev].slice(0, 10));
-    }
-    setMessages([]);
-    setInput('');
-    setLastFollowUps([]);
+  const retry = (errorId: string) => {
+    const i = messages.findIndex((m) => m.id === errorId);
+    const question = [...messages.slice(0, i)].reverse().find((m) => m.role === "user");
+    if (!question) return;
+    setMessages((all) => all.filter((m) => m.id !== errorId && m.id !== question.id));
+    messagesRef.current = messagesRef.current.filter((m) => m.id !== errorId && m.id !== question.id);
+    void send(question.content);
   };
 
-  const toggleListening = useCallback(() => {
-    if (isListening) {
-      recognitionRef.current?.stop();
-      return;
-    }
+  const clear = () => {
+    stop();
+    setMessages([]);
+    try { sessionStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+    inputRef.current?.focus();
+  };
+
+  const copy = async (m: Message) => {
+    try {
+      await navigator.clipboard.writeText(m.content + (m.pages?.length ? "\n\n" + m.pages.map((p) => `${p.title}: ${p.href.startsWith("/") ? window.location.origin + p.href : p.href}`).join("\n") : ""));
+      setCopiedId(m.id);
+      setTimeout(() => setCopiedId(null), 1500);
+    } catch { /* clipboard blocked */ }
+  };
+
+  const toggleListening = () => {
+    if (isListening) return recognitionRef.current?.stop();
     const w = window as WindowWithSpeech;
     const Recognition = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!Recognition) return;
-
     const rec = new Recognition();
-    rec.lang = navigator.language || 'en-US';
+    rec.lang = navigator.language || "en-US";
     rec.continuous = false;
     rec.interimResults = false;
-    rec.onstart = () => {
-      setIsListening(true);
-      setVoiceTranscript('');
-      playCue('start');
-    };
-    rec.onend = () => {
-      setIsListening(false);
-      playCue('stop');
-    };
-    rec.onerror = (event) => {
-      console.warn('Speech recognition error:', event.error);
-      setIsListening(false);
-    };
-    rec.onresult = (event) => {
-      const text = event.results[0]?.[0]?.transcript?.trim();
-      if (!text) return;
-      setVoiceTranscript(text);
-      playCue('success');
-      void sendMessage(text);
-      setTimeout(() => setVoiceTranscript(''), 3000);
+    rec.onstart = () => setIsListening(true);
+    rec.onend = () => setIsListening(false);
+    rec.onerror = () => setIsListening(false);
+    rec.onresult = (e) => {
+      const heard = e.results[0]?.[0]?.transcript ?? "";
+      if (heard.trim()) void send(heard);
     };
     recognitionRef.current = rec;
     rec.start();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isListening]);
-
-  const handleSuggestionClick = (suggestion: string) => {
-    void sendMessage(suggestion);
   };
+
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    void send(input);
+  };
+
+  const last = messages[messages.length - 1];
+  const suggestions = isLoading ? [] : followUps(last);
 
   return (
     <>
-      {isMounted && (
-        <>
-          <button
-            onClick={() => setIsOpen(true)}
-            aria-label="Ask or search with the AI assistant"
-            className={cn(
-              "fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-cyan-600 text-white shadow-lg transition-all duration-300 hover:bg-cyan-500 hover:shadow-[0_0_20px_rgba(8,145,178,0.5)] focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:ring-offset-2 focus:ring-offset-slate-950",
-              isOpen ? "scale-0 opacity-0 pointer-events-none" : "scale-100 opacity-100"
-            )}
-          >
-            <Bot className="h-6 w-6" />
-          </button>
+      <button
+        ref={launcherRef}
+        type="button"
+        onClick={() => setIsOpen(true)}
+        aria-label="Ask or search with the AI assistant"
+        aria-expanded={isOpen}
+        aria-controls="ai-assistant"
+        title="Ask or search (Ctrl K)"
+        className={cn(
+          "fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-cyan-600 text-white shadow-lg transition-all duration-300 hover:bg-cyan-500 hover:shadow-[0_0_20px_rgba(8,145,178,0.5)] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950",
+          isOpen ? "pointer-events-none scale-0 opacity-0" : "scale-100 opacity-100",
+        )}
+      >
+        <Bot className="h-6 w-6" aria-hidden="true" />
+      </button>
 
-          <div
-            role="dialog"
-            ref={chatRef}
-            aria-label="Chat with the AI assistant"
-            className={cn(
-              "fixed bottom-6 right-6 z-50 flex h-[min(550px,calc(100dvh-3rem))] w-[calc(100vw-2rem)] max-w-[400px] flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/95 shadow-2xl backdrop-blur-xl transition-all duration-300",
-              isOpen ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-8 opacity-0"
-            )}
-          >
-            <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/80 px-4 py-3">
-              <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-cyan-500/20 text-cyan-400">
-                  <Bot className="h-4 w-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-white">Ask or search</h3>
-                  <p className="text-[11px] text-slate-500">AI assistant · searches projects, research and writing</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={() => setIsSpeaking(!isSpeaking)}
-                  className="rounded-full p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white"
-                  title={isSpeaking ? "Mute AI" : "Unmute AI"}
-                >
-                  {isSpeaking ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-                </button>
-                <button
-                  onClick={clearChat}
-                  className="rounded-full p-2 text-slate-400 transition hover:bg-slate-800 hover:text-amber-400"
-                  title="Start a new conversation"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-                <button
-                  onClick={() => setIsOpen(false)}
-                  aria-label="Close the assistant"
-                  className="rounded-full p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
+      <section
+        id="ai-assistant"
+        role="dialog"
+        aria-label="AI assistant: ask or search"
+        aria-hidden={!isOpen}
+        className={cn(
+          "fixed z-50 flex flex-col overflow-hidden border-slate-800 bg-slate-950/95 shadow-2xl backdrop-blur-xl transition-all duration-300",
+          // Phones: full screen. Larger screens: a panel in the corner, or a larger window when expanded.
+          "inset-0 sm:inset-auto sm:bottom-6 sm:right-6 sm:rounded-2xl sm:border",
+          expanded
+            ? "sm:h-[min(760px,calc(100dvh-6.5rem))] sm:w-[min(720px,calc(100vw-3rem))]"
+            : "sm:h-[min(600px,calc(100dvh-3rem))] sm:w-[420px]",
+          isOpen ? "translate-y-0 opacity-100" : "pointer-events-none invisible translate-y-8 opacity-0",
+        )}
+      >
+        {/* Header */}
+        <header className="flex items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/80 px-4 py-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cyan-500/20 text-cyan-400">
+              <Bot className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-white">Ask or search</h2>
+              <p className="truncate text-[11px] text-slate-500">Answers only from Aime&apos;s website and links</p>
             </div>
+          </div>
+          <div className="flex items-center gap-0.5">
+            <button type="button" onClick={() => setReadAloud((v) => !v)} aria-pressed={readAloud}
+              aria-label={readAloud ? "Stop reading answers aloud" : "Read answers aloud"} title={readAloud ? "Reading aloud: on" : "Read answers aloud"}
+              className="rounded-full p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white">
+              {readAloud ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+            </button>
+            {messages.length > 0 && (
+              <button type="button" onClick={clear} aria-label="Start a new conversation" title="New conversation"
+                className="rounded-full p-2 text-slate-400 transition hover:bg-slate-800 hover:text-amber-400">
+                <Trash2 className="h-4 w-4" />
+              </button>
+            )}
+            <button type="button" onClick={() => setExpanded((v) => !v)} aria-label={expanded ? "Make the window smaller" : "Make the window larger"}
+              title={expanded ? "Smaller" : "Larger"} className="hidden rounded-full p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white sm:block">
+              {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            </button>
+            <button type="button" onClick={close} aria-label="Close the assistant" title="Close (Esc)"
+              className="rounded-full p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </header>
 
-            <div className="flex-1 overflow-y-auto p-4 scrollbar-thin scrollbar-track-slate-900 scrollbar-thumb-slate-700">
-              {messages.length === 0 && (
-                <div className="flex h-full flex-col items-center justify-center text-center text-slate-500">
-                  <Bot className="mb-3 h-10 w-10 opacity-30" />
-                  <p className="text-sm mb-6">Ask a question or search the site.<br/>I answer from Aime&apos;s own work and link you to the pages.</p>
-                  <div className="grid grid-cols-1 gap-2 w-full max-w-[280px]">
-                    {SUGGESTIONS.map((s) => (
-                      <button
-                        key={s}
-                        onClick={() => handleSuggestionClick(s)}
-                        className="rounded-xl border border-slate-800 bg-slate-900/50 px-3 py-2 text-xs text-slate-300 transition hover:border-cyan-500/50 hover:bg-slate-800 hover:text-cyan-400 text-left"
-                      >
-                        {s}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {messages.map((m) => (
-                <div
-                  key={m.id}
-                  className={cn(
-                    "mb-4 flex w-full animate-in fade-in slide-in-from-bottom-2",
-                    // Answers with page links use the full width so the links fit.
-                    m.pages?.length ? "max-w-full" : "max-w-[85%]",
-                    m.role === 'user' ? "ml-auto justify-end" : "mr-auto justify-start"
+        {/* Conversation */}
+        <div role="log" aria-live="polite" aria-relevant="additions text" className="flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+          {messages.length === 0 && (
+            <div className="flex min-h-full flex-col justify-center text-center">
+              <Bot className="mx-auto mb-3 h-10 w-10 text-cyan-500/40" aria-hidden="true" />
+              <p className="text-sm text-slate-300">Ask a question or search the site.</p>
+              <p className="mt-1 text-xs text-slate-500">I answer from Aime&apos;s own work and link you to the pages.</p>
+              <div className="mx-auto mt-5 grid w-full max-w-sm gap-2">
+                {STARTERS.map((s) => (
+                  <button key={s} type="button" onClick={() => void send(s)}
+                    className="rounded-xl border border-slate-800 bg-slate-900/50 px-3 py-2 text-left text-xs text-slate-300 transition hover:border-cyan-500/50 hover:bg-slate-800 hover:text-cyan-300">
+                    {s}
+                  </button>
+                ))}
+              </div>
+              <nav aria-label="Go straight to" className="mt-5 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                {QUICK_LINKS.map((l) => (
+                  <Link key={l.href} href={l.href} onClick={close} className="hover:text-cyan-300">{l.label}</Link>
+                ))}
+              </nav>
+            </div>
+          )}
+
+          {messages.map((m) => (
+            <div key={m.id} className={cn("mb-4 flex w-full", m.role === "user" ? "justify-end" : "justify-start")}>
+              {m.role === "user" ? (
+                <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-cyan-600 px-4 py-2.5 text-sm text-white shadow-sm">{m.content}</p>
+              ) : (
+                <div className={cn(
+                  "group w-full min-w-0 rounded-2xl rounded-bl-sm border px-4 py-3 text-sm shadow-sm",
+                  m.status === "error" ? "border-amber-500/30 bg-amber-500/5 text-amber-100" : "border-slate-700 bg-slate-800 text-slate-200",
+                )}>
+                  {m.content ? (
+                    <RichText text={m.content} pages={m.pages} close={close} />
+                  ) : (
+                    <span className="flex items-center gap-1.5 py-1" aria-label="Searching">
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-cyan-400" />
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-cyan-400 [animation-delay:0.15s]" />
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-cyan-400 [animation-delay:0.3s]" />
+                      <span className="ml-1 text-xs text-slate-400">{m.pages?.length ? "Writing an answer…" : "Searching the site…"}</span>
+                    </span>
                   )}
-                >
-                  <div
-                    className={cn(
-                      "min-w-0 rounded-2xl px-4 py-2.5 text-sm shadow-sm",
-                      m.pages?.length && "w-full",
-                      m.role === 'user'
-                        ? "bg-cyan-600 text-white rounded-br-sm"
-                        : "bg-slate-800 text-slate-200 rounded-bl-sm border border-slate-700"
-                    )}
-                  >
-                    <span className="whitespace-pre-wrap">{m.content}</span>
-                    {m.role === 'assistant' && m.pages && m.pages.length > 0 && (
-                      <ul className="mt-3 space-y-1.5 border-t border-slate-700 pt-3" aria-label="Pages that match">
-                        {m.pages.map((p) => (
+
+                  {m.pages && m.pages.length > 0 && (
+                    <ul className="mt-3 space-y-1.5 border-t border-slate-700 pt-3" aria-label="Pages that match">
+                      {m.pages.map((p) => {
+                        const external = !p.href.startsWith("/");
+                        const body = (
+                          <>
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-[10px] uppercase tracking-wider text-cyan-500">{PAGE_TYPE_LABEL[p.type] ?? "Page"}</span>
+                              <span className="block truncate font-medium text-white group-hover/link:text-cyan-300">{p.title}</span>
+                              {p.snippet && <span className="line-clamp-2 text-xs text-slate-400">{p.snippet}</span>}
+                            </span>
+                            {external
+                              ? <ExternalLink className="mt-4 h-3.5 w-3.5 shrink-0 text-slate-500 group-hover/link:text-cyan-400" aria-hidden="true" />
+                              : <ArrowRight className="mt-4 h-3.5 w-3.5 shrink-0 text-slate-500 group-hover/link:text-cyan-400" aria-hidden="true" />}
+                          </>
+                        );
+                        const cls = "group/link flex items-start gap-2 rounded-lg bg-slate-900/60 px-3 py-2 transition hover:bg-slate-900";
+                        return (
                           <li key={p.href}>
-                            <Link
-                              href={p.href}
-                              onClick={() => setIsOpen(false)}
-                              className="group flex items-start gap-2 rounded-lg bg-slate-900/60 px-3 py-2 transition hover:bg-slate-900"
-                            >
-                              <span className="min-w-0 flex-1">
-                                <span className="block text-[10px] uppercase tracking-wider text-cyan-500">{PAGE_TYPE_LABEL[p.type] ?? "Page"}</span>
-                                <span className="block truncate font-medium text-white group-hover:text-cyan-300">{p.title}</span>
-                                {p.snippet && <span className="line-clamp-2 text-xs text-slate-400">{p.snippet}</span>}
-                              </span>
-                              <ArrowRight className="mt-4 h-3.5 w-3.5 shrink-0 text-slate-500 group-hover:text-cyan-400" aria-hidden="true" />
-                            </Link>
+                            {external
+                              ? <a href={p.href} target="_blank" rel="noopener noreferrer" className={cls}>{body}</a>
+                              : <Link href={p.href} onClick={close} className={cls}>{body}</Link>}
                           </li>
-                        ))}
-                      </ul>
-                    )}
-                    {m.toolInvocations?.map((tool) => (
-                      <div key={tool.toolCallId} className="mt-2 border-t border-slate-700 pt-2 text-xs text-cyan-400">
-                        {tool.state === 'result' ? "Found it" : "Looking that up…"}
-                        {tool.state === 'result' && <span className="text-emerald-400 ml-1">✓</span>}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-              
-              {isLoading && messages[messages.length - 1]?.role === 'user' && (
-                <div className="mb-4 flex w-full max-w-[85%] justify-start animate-in fade-in">
-                  <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm border border-cyan-500/30 bg-slate-800/50 px-4 py-3">
-                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-cyan-400"></span>
-                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-cyan-400 [animation-delay:0.2s]"></span>
-                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-cyan-400 [animation-delay:0.4s]"></span>
-                  </div>
-                </div>
-              )}
-              <div ref={messagesEndRef} />
-            </div>
-
-            <div className="bg-slate-900/50 px-4 py-1 border-t border-slate-800/50">
-              <p className="text-[9px] text-slate-600 text-center uppercase tracking-tighter">
-                Responsible AI: Responses are grounded and filtered for PII.
-              </p>
-            </div>
-
-            <form onSubmit={handleSubmit} className="border-t border-slate-800 bg-slate-900/80 p-3 space-y-2">
-              <div className="relative flex items-center gap-2">
-                {speechSupported && (
-                <button
-                  type="button"
-                  onClick={toggleListening}
-                  aria-label={isListening ? "Stop voice input" : "Ask by voice"}
-                  aria-pressed={isListening}
-                  className={cn(
-                    "flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition",
-                    isListening ? "bg-red-500 text-white animate-pulse" : "bg-slate-800 text-slate-400 hover:text-white"
+                        );
+                      })}
+                    </ul>
                   )}
-                >
-                  {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                </button>
-                )}
-                <div className="relative flex-1 flex items-center">
-                  <input
-                    ref={inputRef}
-                    aria-label="Ask a question or search the site"
-                    value={input}
-                    onChange={handleInputChange}
-                    placeholder={isListening ? "Listening…" : "Ask or search, e.g. health projects"}
-                    className="w-full rounded-full border border-slate-700 bg-slate-800 py-2.5 pl-4 pr-12 text-sm text-white placeholder-slate-400 outline-none focus:border-cyan-500"
-                    disabled={isLoading}
-                  />
-                  {(isListening || isLoading) && (
-                    <div className="absolute right-12 pr-2">
-                      <VoiceVisualizer isActive={isListening || isLoading} isProcessing={isLoading} />
+
+                  {m.status === "error" && (
+                    <button type="button" onClick={() => retry(m.id)} className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700">
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Try again
+                    </button>
+                  )}
+                  {m.status === "done" && m.content && (
+                    <div className="mt-2 flex justify-end opacity-70 transition group-hover:opacity-100">
+                      <button type="button" onClick={() => void copy(m)} aria-label="Copy this answer"
+                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] text-slate-400 hover:bg-slate-700 hover:text-white">
+                        {copiedId === m.id ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                        {copiedId === m.id ? "Copied" : "Copy"}
+                      </button>
                     </div>
                   )}
-                  <button
-                    type="submit"
-                    aria-label="Send"
-                    disabled={isLoading || !input?.trim()}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-cyan-600 text-white hover:bg-cyan-500 transition disabled:opacity-50"
-                  >
-                    <Send className="h-4 w-4" />
-                  </button>
                 </div>
-              </div>
-            </form>
+              )}
+            </div>
+          ))}
+
+          {suggestions.length > 0 && (
+            <div className="mb-2 flex flex-wrap gap-2" aria-label="Suggested questions">
+              {suggestions.map((s) => (
+                <button key={s} type="button" onClick={() => void send(s)}
+                  className="rounded-full border border-slate-700 bg-slate-900/60 px-3 py-1.5 text-xs text-slate-300 transition hover:border-cyan-500/50 hover:text-cyan-300">
+                  {s}
+                </button>
+              ))}
+            </div>
+          )}
+          <div ref={endRef} />
+        </div>
+
+        {/* Question box */}
+        <form onSubmit={onSubmit} className="border-t border-slate-800 bg-slate-900/80 p-3">
+          <div className="flex items-end gap-2">
+            {speechSupported && (
+              <button type="button" onClick={toggleListening} aria-pressed={isListening}
+                aria-label={isListening ? "Stop listening" : "Ask by voice"} title={isListening ? "Listening… tap to stop" : "Ask by voice"}
+                className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition",
+                  isListening ? "animate-pulse bg-red-500 text-white" : "bg-slate-800 text-slate-400 hover:text-white")}>
+                {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+              </button>
+            )}
+            <label htmlFor="ai-assistant-input" className="sr-only">Ask a question or search the site</label>
+            <textarea
+              id="ai-assistant-input"
+              ref={inputRef}
+              rows={1}
+              value={input}
+              maxLength={1000}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                // Enter sends; Shift+Enter starts a new line.
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  void send(input);
+                }
+              }}
+              placeholder={isListening ? "Listening…" : "Ask or search, e.g. health projects"}
+              className="max-h-28 min-h-10 flex-1 resize-none rounded-2xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-cyan-500"
+            />
+            {isLoading ? (
+              <button type="button" onClick={stop} aria-label="Stop the answer" title="Stop"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-700 text-white transition hover:bg-slate-600">
+                <Square className="h-3.5 w-3.5 fill-current" />
+              </button>
+            ) : (
+              <button type="submit" disabled={!input.trim()} aria-label="Send" title="Send (Enter)"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cyan-600 text-white transition hover:bg-cyan-500 disabled:opacity-40">
+                <Send className="h-4 w-4" />
+              </button>
+            )}
           </div>
-        </>
-      )}
+          <p className="mt-2 text-center text-[10px] text-slate-600">
+            Answers come only from this site. Check details on the linked pages. <span className="hidden sm:inline">Ctrl K opens this anywhere.</span>
+          </p>
+        </form>
+      </section>
     </>
   );
 }

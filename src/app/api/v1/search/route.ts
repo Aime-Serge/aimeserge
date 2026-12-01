@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
 
   // Nothing from the database (e.g. it's empty and pages show built-in content):
   // search the same content the public pages show, so visitors always get answers.
-  if (rows.length === 0) rows = await findPages(query, { limit, mode: "all" });
+  if (rows.length === 0) rows = (await findPages(query, { limit, mode: "all" })).map((h) => ({ ...h, tags: [] }));
 
   const top = Math.max(...rows.map((r) => r.rank || 0), 0.0001);
   const results: SearchResult[] = rows.map((r) => ({
