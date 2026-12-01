@@ -1,6 +1,6 @@
 import { assembleAIContext, getSystemPrompt } from "@/core/domain/ai/queries";
 import { topicWordCount, type PageHit } from "@/core/domain/search/findPages";
-import { forgetGeminiModel, resolveGeminiModel } from "@/core/domain/ai/model";
+import { forgetGeminiModel, resolveGeminiModels } from "@/core/domain/ai/model";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { streamText } from "ai";
 import { z } from "zod";
@@ -19,6 +19,10 @@ import { NextRequest, NextResponse } from "next/server";
  * matching pages with a short note, never an empty reply.
  */
 export const maxDuration = 60;
+
+/** Time limits, so a busy AI never leaves the visitor waiting until the server cuts the reply off. */
+const FIRST_TOKEN_MS = 12_000; // a model that hasn't started answering by then is skipped
+const TOTAL_BUDGET_MS = 40_000; // after this, no new model is tried and the answer is ended
 
 // Visitors may only send user/assistant turns. Allowing "system" or "tool"
 // roles from the browser lets anyone inject instructions into the model.
@@ -90,37 +94,49 @@ export async function POST(req: NextRequest) {
 
       let wrote = false;
       if (apiKey) {
-        try {
-          // GEMINI_BASE_URL is only for local testing against a stand-in server; leave it unset.
-          const google = createGoogleGenerativeAI({ apiKey, ...(process.env.GEMINI_BASE_URL ? { baseURL: process.env.GEMINI_BASE_URL } : {}) });
-          const result = streamText({
-            model: google(await resolveGeminiModel(apiKey)),
-            system: getSystemPrompt(context),
-            messages: messages.map((m) => ({ role: m.role, content: m.content })),
-            maxOutputTokens: 800,
-            // One retry: if the AI is down, the visitor gets the search results quickly instead.
-            maxRetries: 1,
-            abortSignal: req.signal,
-            // Errors while streaming arrive here (the stream then just ends): log them, and
-            // if the model has been retired, choose again on the next question.
-            onError: ({ error }) => {
-              const message = error instanceof Error ? error.message : String(error);
-              if (/not found|no longer available|404/i.test(message)) forgetGeminiModel();
-              console.error("Assistant model failed, answering with search results only:", message);
-            },
-          });
-          for await (const delta of result.textStream) {
-            if (!delta) continue;
-            wrote = true;
-            send({ type: "text", delta });
+        // GEMINI_BASE_URL is only for local testing against a stand-in server; leave it unset.
+        const google = createGoogleGenerativeAI({ apiKey, ...(process.env.GEMINI_BASE_URL ? { baseURL: process.env.GEMINI_BASE_URL } : {}) });
+        const started = Date.now();
+        // Try the best model first; if it is busy, retired or silent, try a backup.
+        // The whole answer must finish well inside the 60-second limit.
+        for (const modelName of await resolveGeminiModels(apiKey)) {
+          if (wrote || req.signal.aborted || Date.now() - started > TOTAL_BUDGET_MS) break;
+          const attempt = new AbortController();
+          const firstWords = setTimeout(() => attempt.abort(new Error("no answer within 12 s")), FIRST_TOKEN_MS);
+          const overall = setTimeout(() => attempt.abort(new Error("answer took too long")), Math.max(1000, TOTAL_BUDGET_MS - (Date.now() - started)));
+          let failure = "";
+          try {
+            const result = streamText({
+              model: google(modelName),
+              system: getSystemPrompt(context),
+              messages: messages.map((m) => ({ role: m.role, content: m.content })),
+              maxOutputTokens: 800,
+              maxRetries: 0, // a busy model is skipped for a backup instead of retried
+              abortSignal: AbortSignal.any([req.signal, attempt.signal]),
+              // Errors while streaming arrive here, and the stream then just ends.
+              onError: ({ error }) => { failure = error instanceof Error ? error.message : String(error); },
+            });
+            for await (const delta of result.textStream) {
+              if (!delta) continue;
+              clearTimeout(firstWords);
+              wrote = true;
+              send({ type: "text", delta });
+            }
+          } catch (e) {
+            failure ||= e instanceof Error ? e.message : String(e);
+          } finally {
+            clearTimeout(firstWords);
+            clearTimeout(overall);
           }
-        } catch (e) {
           if (req.signal.aborted) return controller.close();
-          const message = e instanceof Error ? e.message : String(e);
-          // A retired model: choose again on the next question.
-          if (/not found|no longer available|404/i.test(message)) forgetGeminiModel();
-          console.error("Assistant model failed, answering with search results only:", message);
+          if (!wrote) {
+            if (attempt.signal.aborted && !failure) failure = String(attempt.signal.reason?.message ?? "stopped");
+            // A retired model: choose again on the next question.
+            if (/not found|no longer available|404/i.test(failure)) forgetGeminiModel();
+            console.error(`Assistant model ${modelName} failed${failure ? `: ${failure}` : ""}`);
+          }
         }
+        if (!wrote) console.error("Assistant: no model answered, answering with search results only.");
       } else {
         console.error("Assistant: GEMINI_API_KEY is not set, answering with search results only.");
       }

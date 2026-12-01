@@ -245,6 +245,8 @@ export default function AIChat({ defaultOpen = false }: { defaultOpen?: boolean 
     const controller = new AbortController();
     abortRef.current = controller;
     let finalText = "";
+    let finished = false;
+    let pageCount = 0;
     try {
       const res = await fetch("/api/v1/ai/chat", {
         method: "POST",
@@ -273,15 +275,23 @@ export default function AIChat({ defaultOpen = false }: { defaultOpen?: boolean 
         for (const line of lines) {
           if (!line.trim()) continue;
           const event = JSON.parse(line) as { type: string; pages?: PageLink[]; delta?: string };
-          if (event.type === "pages") update(answer.id, () => ({ pages: event.pages ?? [] }));
+          if (event.type === "pages") { pageCount = event.pages?.length ?? 0; update(answer.id, () => ({ pages: event.pages ?? [] })); }
+          if (event.type === "done") finished = true;
           if (event.type === "text" && event.delta) {
             finalText += event.delta;
             update(answer.id, (m) => ({ content: m.content + event.delta }));
           }
         }
       }
-      update(answer.id, () => ({ status: "done" }));
-      speak(finalText);
+      if (!finished && !finalText) {
+        // The reply was cut off before any answer arrived (e.g. the server's time limit).
+        update(answer.id, () => (pageCount
+          ? { status: "done", content: "That took too long, so here are the pages that match:" }
+          : { status: "error", content: "That took too long. Please try again." }));
+      } else {
+        update(answer.id, () => ({ status: "done" }));
+        speak(finalText);
+      }
     } catch (err) {
       if (controller.signal.aborted) {
         update(answer.id, (m) => ({ status: "done", content: m.content || "Stopped." }));

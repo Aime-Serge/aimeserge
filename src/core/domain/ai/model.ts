@@ -10,7 +10,7 @@
 export const FALLBACK_MODEL = "gemini-flash-latest";
 
 const TTL_MS = 60 * 60_000;
-let cached: { at: number; model: Promise<string> } | null = null;
+let cached: { at: number; models: Promise<string[]> } | null = null;
 
 const baseUrl = () => (process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta").replace(/\/$/, "");
 
@@ -24,6 +24,14 @@ const version = (name: string) => Number(name.match(/gemini-(\d+(?:\.\d+)?)/)?.[
  * Image, audio, live, embedding and experimental models are never chosen.
  */
 export function pickModel(models: ListedModel[]): string | null {
+  return rankModels(models)[0] ?? null;
+}
+
+/** Models of the same family ("gemini-3-flash" and "gemini-3-flash-001") share a key. */
+const family = (n: string) => n.replace(/-\d{3}$/, "").replace(/-preview.*$/, "").replace(/-\d{2}-\d{2}$/, "");
+
+/** Usable models, best first, one per family: the first is used, the others are backups when it is busy. */
+export function rankModels(models: ListedModel[]): string[] {
   const usable = models
     .filter((m) => m.supportedGenerationMethods?.includes("generateContent"))
     .map((m) => m.name.replace(/^models\//, ""))
@@ -38,32 +46,44 @@ export function pickModel(models: ListedModel[]): string | null {
     return 5;
   };
   usable.sort((a, b) => tier(a) - tier(b) || version(b) - version(a) || a.length - b.length);
-  return usable[0] ?? null;
+  const seen = new Set<string>();
+  return usable.filter((n) => (seen.has(family(n)) ? false : (seen.add(family(n)), true)));
 }
 
-async function listAndPick(apiKey: string): Promise<string> {
+async function listAndRank(apiKey: string): Promise<string[]> {
   try {
     const res = await fetch(`${baseUrl()}/models?pageSize=200`, {
       headers: { "x-goog-api-key": apiKey },
       signal: AbortSignal.timeout(6000),
       cache: "no-store",
     });
-    if (!res.ok) return FALLBACK_MODEL;
+    if (!res.ok) return [FALLBACK_MODEL];
     const data = (await res.json()) as { models?: ListedModel[] };
-    return pickModel(data.models ?? []) ?? FALLBACK_MODEL;
+    const ranked = rankModels(data.models ?? []);
+    return ranked.length ? ranked : [FALLBACK_MODEL];
   } catch {
-    return FALLBACK_MODEL;
+    return [FALLBACK_MODEL];
   }
 }
 
-/** The model name to use with this key (checked with Google at most once an hour per server). */
-export function resolveGeminiModel(apiKey: string): Promise<string> {
-  const forced = process.env.GEMINI_MODEL?.trim();
-  if (forced) return Promise.resolve(forced);
+/**
+ * Models to try with this key, best first (checked with Google at most once an
+ * hour per server). Up to `max`: the first is used, the rest are backups for when
+ * it is busy. GEMINI_MODEL, if set, comes first.
+ */
+export async function resolveGeminiModels(apiKey: string, max = 3): Promise<string[]> {
   if (!cached || Date.now() - cached.at > TTL_MS) {
-    cached = { at: Date.now(), model: listAndPick(apiKey) };
+    const models = listAndRank(apiKey);
+    cached = { at: Date.now(), models };
   }
-  return cached.model;
+  const forced = process.env.GEMINI_MODEL?.trim();
+  const list = await cached.models;
+  return Array.from(new Set([...(forced ? [forced] : []), ...list])).slice(0, max);
+}
+
+/** The model to use with this key. */
+export async function resolveGeminiModel(apiKey: string): Promise<string> {
+  return (await resolveGeminiModels(apiKey, 1))[0] ?? FALLBACK_MODEL;
 }
 
 /** Forget the chosen model (e.g. after Google says it no longer exists), so the next call asks again. */
