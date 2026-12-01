@@ -10,6 +10,7 @@ import GlobalSearch from "@/presentation/components/features/GlobalSearch";
 const navItems = [
   { name: "Projects", href: "/projects" },
   { name: "Research", href: "/research" },
+  { name: "About", href: "/about" },
   { name: "Blog", href: "/blog" },
   { name: "Resume", href: "/resume" },
   { name: "Contact", href: "/contact" },
@@ -51,14 +52,14 @@ export default function Header() {
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-600/20 text-cyan-500 transition-colors group-hover:bg-cyan-600 group-hover:text-white">
             <Shield className="h-5 w-5" />
           </div>
-          <span className="text-lg font-bold tracking-tight text-white">
-            Aime Serge<span className="hidden sm:inline text-slate-400 font-normal"> Ukobizaba</span>
+          <span className="whitespace-nowrap text-lg font-bold tracking-tight text-white">
+            Aime Serge<span className="hidden sm:inline lg:hidden xl:inline text-slate-400 font-normal"> Ukobizaba</span>
           </span>
         </Link>
 
         {/* Desktop Nav */}
-        <nav aria-label="Main Navigation" className="hidden md:flex items-center gap-6">
-          <GlobalSearch className="w-[240px] lg:w-[300px]" />
+        <nav aria-label="Main Navigation" className="hidden lg:flex items-center gap-5 xl:gap-6">
+          <GlobalSearch className="w-[220px] xl:w-[300px]" />
           {navItems.map((item) => (
             <Link
               key={item.href}
@@ -90,7 +91,7 @@ export default function Header() {
         {/* Mobile Toggle */}
         <button
           className={cn(
-            "md:hidden p-2 rounded-lg transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500",
+            "lg:hidden p-2 rounded-lg transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500",
             isMenuOpen 
               ? "bg-cyan-600/20 text-cyan-400 border border-cyan-600/30" 
               : "text-slate-400 hover:text-white hover:bg-slate-900/50"
@@ -109,7 +110,7 @@ export default function Header() {
         <nav 
           id="mobile-menu"
           aria-label="Mobile Navigation"
-          className="relative z-40 md:hidden animate-in duration-300 border-b border-slate-800 bg-slate-950/95 backdrop-blur-md px-6 py-4 space-y-3"
+          className="relative z-40 lg:hidden animate-in duration-300 border-b border-slate-800 bg-slate-950/95 backdrop-blur-md px-6 py-4 space-y-3"
         >
           {/* Search on mobile */}
           <div className="mb-4">
@@ -145,7 +146,7 @@ export default function Header() {
       {/* Overlay - close menu when clicked */}
       {isMenuOpen && (
         <div
-          className="fixed inset-0 md:hidden z-30 bg-black/40 animate-fade-in duration-300"
+          className="fixed inset-0 lg:hidden z-30 bg-black/40 animate-fade-in duration-300"
           onClick={() => setIsMenuOpen(false)}
           role="presentation"
           aria-hidden="true"

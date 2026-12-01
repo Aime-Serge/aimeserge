@@ -12,6 +12,7 @@ import {
 } from "./types";
 import { SITE } from "@/config/site";
 import { HOMEPAGE_DEFAULT, mergeHomepage, type HomepageContent } from "@/config/homepage";
+import { ABOUT_DEFAULT, mergeAbout, type AboutContent } from "@/config/about";
 import { SETTINGS_DEFAULT, mergeSettings, type SiteSettings } from "@/config/settings";
 
 /**
@@ -407,6 +408,20 @@ export async function getHomepageContent(): Promise<HomepageContent> {
     ['homepage'],
     { tags: ['homepage'], revalidate: CONTENT_TTL }
   )().catch(contentFallback(HOMEPAGE_DEFAULT));
+}
+
+/** The About page (Admin → About page), merged over the built-in defaults. */
+export async function getAboutContent(): Promise<AboutContent> {
+  return unstable_cache(
+    async () => {
+      const supabase = createPublicSupabaseClient();
+      const { data, error } = await supabase.from('site_content').select('value').eq('key', 'about').maybeSingle();
+      if (error) throw error;
+      return mergeAbout(data?.value);
+    },
+    ['about'],
+    { tags: ['about'], revalidate: CONTENT_TTL }
+  )().catch(contentFallback(ABOUT_DEFAULT));
 }
 
 /** Site-wide details and page text (Admin → Site settings), merged over the built-in defaults. */

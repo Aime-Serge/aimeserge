@@ -95,7 +95,10 @@ export default async function Home() {
           </h1>
 
           <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-slate-400">
-            {profile.bio}
+            {profile.bio}{" "}
+            <Link href="/about" className="whitespace-nowrap font-medium text-cyan-400 underline-offset-4 hover:underline">
+              More about me →
+            </Link>
           </p>
 
           <div className="mt-10 flex flex-wrap justify-center gap-4">
