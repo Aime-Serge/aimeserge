@@ -1,5 +1,6 @@
 import { assembleAIContext, getSystemPrompt } from "@/core/domain/ai/queries";
 import { topicWordCount, type PageHit } from "@/core/domain/search/findPages";
+import { ASSISTANT_MODEL } from "@/core/domain/ai/status";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { streamText } from "ai";
 import { z } from "zod";
@@ -93,7 +94,7 @@ export async function POST(req: NextRequest) {
           // GEMINI_BASE_URL is only for local testing against a stand-in server; leave it unset.
           const google = createGoogleGenerativeAI({ apiKey, ...(process.env.GEMINI_BASE_URL ? { baseURL: process.env.GEMINI_BASE_URL } : {}) });
           const result = streamText({
-            model: google("gemini-2.5-flash"),
+            model: google(ASSISTANT_MODEL),
             system: getSystemPrompt(context),
             messages: messages.map((m) => ({ role: m.role, content: m.content })),
             maxOutputTokens: 800,

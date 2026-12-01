@@ -29,6 +29,39 @@ const section = (t) => console.log(`\n${t}`);
 
 const env = (k) => process.env[k]?.trim() || "";
 
+// ─── Live site, summary ──────────────────────────────────────────────────
+// The live-site check needs no local settings, so it runs even when the
+// database checks above had to stop.
+async function finish() {
+  // 6. Optional: live site
+  if (SITE) {
+    section(`6. Live site (${SITE})`);
+    try {
+      const r = await fetch(new URL("/api/v1/health", SITE), { cache: "no-store" });
+      const h = await r.json();
+      if (h.database === "connected") ok(`Live site is connected; pages show ${h.content === "database" ? "database content" : "built-in content (no visible projects in the database yet)"}`);
+      else if (h.database === "not_configured") bad("Live site has no database settings", "Add the variables in Vercel → Settings → Environment Variables (Production), then redeploy");
+      else bad("Live site can't reach the database", "Check the Supabase values in Vercel match .env.local, then redeploy");
+      const AI_HELP = {
+        key_missing: ["The AI assistant has no key, so it answers with links only", "Add GEMINI_API_KEY in Vercel → Settings → Environment Variables (tick Production), then redeploy"],
+        key_rejected: ["Google rejected the AI key", "Create a new key at https://aistudio.google.com/apikey, replace GEMINI_API_KEY in Vercel, then redeploy"],
+        no_access: ["The AI key can't use the Gemini model", "In Google AI Studio / Cloud, enable the Generative Language API for the key's project and remove key restrictions that block it"],
+        quota_exceeded: ["The AI key's quota is used up for now", "Wait for it to reset, or enable billing for the key's Google project"],
+        unavailable: ["Google's AI service couldn't be reached just now", "Try again in a few minutes"],
+      };
+      if (h.ai === "connected") ok("AI assistant is connected: answers are written by the AI");
+      else if (AI_HELP[h.ai]) bad(...AI_HELP[h.ai]);
+      else warn("The live site doesn't report the AI assistant's status yet", "Publish the latest version, then run this again");
+    } catch (e) {
+      bad(`Couldn't reach ${SITE}: ${e.message}`);
+    }
+  }
+
+  console.log(`\n${failures ? `✗ ${failures} problem${failures === 1 ? "" : "s"} to fix` : "✓ All checks passed"}${warnings ? `, ${warnings} optional item${warnings === 1 ? "" : "s"}` : ""}.`);
+  process.exit(failures ? 1 : 0);
+}
+
+
 // ─── 1. Settings ─────────────────────────────────────────────────────────
 section("1. Settings (.env.local)");
 const URL_ = env("NEXT_PUBLIC_SUPABASE_URL");
@@ -54,8 +87,8 @@ env("RESEND_API_KEY")
 if (env("RESEND_API_KEY") && !env("RESEND_FROM_EMAIL")) warn("Using Resend's test sender: emails reach only the address you signed up to Resend with, and visitors get no confirmation", "Verify your domain in Resend, then set RESEND_FROM_EMAIL");
 
 if (!URL_ || !ANON || !SERVICE) {
-  console.log("\nStopping: the database can't be checked without the three Supabase values above.");
-  process.exit(1);
+  console.log("\nSkipping the database checks: they need the three Supabase values above in .env.local.");
+  await finish();
 }
 
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
@@ -90,8 +123,8 @@ if (missing.length) {
       : "Run: DATABASE_URL='…' bash scripts/apply-db-migrations.sh");
 }
 if (!connected) {
-  console.log("\nStopping: couldn't read the database.");
-  process.exit(1);
+  console.log("\nSkipping the remaining database checks: couldn't read the database.");
+  await finish();
 }
 
 // ─── 3. What visitors can and can't see ──────────────────────────────────
@@ -180,19 +213,5 @@ if (EMAIL_TEST) {
   }
 }
 
-// ─── 6. Optional: live site ──────────────────────────────────────────────
-if (SITE) {
-  section(`6. Live site (${SITE})`);
-  try {
-    const r = await fetch(new URL("/api/v1/health", SITE), { cache: "no-store" });
-    const h = await r.json();
-    if (h.database === "connected") ok(`Live site is connected; pages show ${h.content === "database" ? "database content" : "built-in content (no visible projects in the database yet)"}`);
-    else if (h.database === "not_configured") bad("Live site has no database settings", "Add the variables in Vercel → Settings → Environment Variables (Production), then redeploy");
-    else bad("Live site can't reach the database", "Check the Supabase values in Vercel match .env.local, then redeploy");
-  } catch (e) {
-    bad(`Couldn't reach ${SITE}: ${e.message}`);
-  }
-}
+await finish();
 
-console.log(`\n${failures ? `✗ ${failures} problem${failures === 1 ? "" : "s"} to fix` : "✓ All checks passed"}${warnings ? `, ${warnings} optional item${warnings === 1 ? "" : "s"}` : ""}.`);
-process.exit(failures ? 1 : 0);
