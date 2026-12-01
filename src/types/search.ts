@@ -1,4 +1,4 @@
-export type SearchResultType = "project" | "research" | "blog";
+export type SearchResultType = "project" | "research" | "blog" | "page";
 
 export interface SearchResult {
   id: string;
