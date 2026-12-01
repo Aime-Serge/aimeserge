@@ -54,17 +54,17 @@ export const SETTINGS_DEFAULT: SiteSettings = {
     projects: {
       title: "Projects",
       intro: "Ventures I've founded, products I've built and problems I've studied. Each story explains the problem, who it helps, what I did and the result.",
-      seoDescription: "Ventures, products and research by Aime Serge Ukobizaba, including INEZA AI (health) and DukaAI (small business). Each page explains the problem, who it helps, what was built and the result.",
+      seoDescription: "Ventures, products and research by Aime Serge UKOBIZABA, including INEZA AI (health) and DukaAI (small business). Each page explains the problem, who it helps, what was built and the result.",
     },
     research: {
       title: "Research for impact",
       intro: "I study the risks that affect communities, individuals and organisations, measure how big they are, and look for practical ways to reduce them. Each paper starts with a short summary anyone can read.",
-      seoDescription: "Research for impact by Aime Serge Ukobizaba: studies of the risks facing communities, people and organisations in climate, health, small business, transport and digital safety, with plain-language summaries.",
+      seoDescription: "Research for impact by Aime Serge UKOBIZABA: studies of the risks facing communities, people and organisations in climate, health, small business, transport and digital safety, with plain-language summaries.",
     },
     blog: {
       title: "Blog",
       intro: "What I'm building, researching and learning: ventures, health and business tech, security and AI, explained without the jargon.",
-      seoDescription: "Articles and short posts by Aime Serge Ukobizaba on building software, security and AI, written in plain language.",
+      seoDescription: "Articles and short posts by Aime Serge UKOBIZABA on building software, security and AI, written in plain language.",
     },
     contact: {
       title: "Let's talk",
@@ -74,7 +74,7 @@ export const SETTINGS_DEFAULT: SiteSettings = {
     resume: {
       title: "Resume",
       intro: "Where I've worked, what I've studied, and the roles where I've led, taught and built for my community. Every certificate links to the issuer so you can check it.",
-      seoDescription: "Experience, research, education and certificates of Aime Serge Ukobizaba, software engineer, innovator and researcher in Kigali, Rwanda. Download the CV as a PDF.",
+      seoDescription: "Experience, research, education and certificates of Aime Serge UKOBIZABA, software engineer, product manager, researcher and founder in Kigali, Rwanda. Download the CV as a PDF.",
     },
   },
   research: {

@@ -185,7 +185,7 @@ export const COMMANDS: CommandDef[] = [
     summary: "Who I am, in 20 seconds",
     run: (_a, { data }) => (
       <div>
-        <Title>Aime Serge Ukobizaba · {data.profile.location}</Title>
+        <Title>Aime Serge UKOBIZABA · {data.profile.location}</Title>
         <p className="max-w-3xl text-slate-300">{SITE.positioning}</p>
         <p className="mt-2 max-w-3xl text-slate-400">{data.profile.bio}</p>
         <p className="mt-1 text-slate-400">

@@ -7,7 +7,7 @@ import { SITE } from "@/config/site";
  * Generated from the project's own text, so new projects added in the admin
  * get one automatically. SVG thumbnails can't be used: most apps ignore them.
  */
-export const alt = "Project by Aime Serge Ukobizaba";
+export const alt = "Project by Aime Serge UKOBIZABA";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const revalidate = 86400;
