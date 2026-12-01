@@ -193,7 +193,7 @@ export const COMMANDS: CommandDef[] = [
           <Link href="/about" className="text-cyan-400 underline underline-offset-4 hover:text-cyan-300">the About page</Link>.
         </p>
         <div className="mt-2 text-slate-300">
-          <div>1. <span className="text-white">Innovator and founder</span>: I start things that solve real problems.</div>
+          <div>1. <span className="text-white">Founder and product manager</span>: I start things that solve real problems and lead them to a real product.</div>
           <div>2. <span className="text-white">Research for impact</span>: I study a risk before I build anything.</div>
           <div>3. <span className="text-white">Safe, smart building</span>: software, security and AI are how it happens.</div>
         </div>
