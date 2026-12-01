@@ -254,7 +254,7 @@ export const COMMANDS: CommandDef[] = [
         </div>
         <div>
           <div className="text-white">Organisations</div>
-          <div className="text-slate-400">Small businesses, clinics and lenders often decide without clear records. DukaAI turns handwritten sales books into records owners and lenders can rely on.</div>
+          <div className="text-slate-400">Businesses, clinics and lenders often decide without clear records. DukaAI turns handwritten sales books into records owners and lenders can rely on.</div>
         </div>
         <Next>
           <Run cmd="research" /> <Run cmd="ventures" /> <Run cmd="collaborate">Research with me</Run>

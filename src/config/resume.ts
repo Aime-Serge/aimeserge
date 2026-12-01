@@ -56,7 +56,7 @@ const roles: Role[] = [
   {
     company: DUKA, title: "Co-Founder & UX Analyst", location: "Kigali, Rwanda",
     startDate: "2026-10-01",
-    description: "Co-founded DukaAI, which turns photos of handwritten sales notebooks (Kinyarwanda, French or English) into digital records, debt tracking and business insights for small shops and micro-finance lenders. I lead UX: researching how shop owners keep records today and designing a flow that fits how they already work. Our team placed 2nd at Hacktoberfest Hack Day Kigali 2026.",
+    description: "Co-founded DukaAI, which turns photos of handwritten sales notebooks (Kinyarwanda, French or English) into digital records, debt tracking and business insights for shops and micro-finance lenders. I lead UX: researching how shop owners keep records today and designing a flow that fits how they already work. Our team placed 2nd at Hacktoberfest Hack Day Kigali 2026.",
   },
   {
     company: ZGATE, title: "Assistant Product Manager", location: "Kigali, Rwanda",

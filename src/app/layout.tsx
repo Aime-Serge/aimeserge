@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const description = settings.identity.description;
   const title = `${SITE.name} | ${SITE.headline}`;
   return {
-    title: { default: title, template: `%s | ${SITE.shortName}` },
+    title: { default: title, template: `%s | ${SITE.name}` },
     description,
     applicationName: SITE.name,
     authors: [{ name: SITE.name, url: SITE.url }],

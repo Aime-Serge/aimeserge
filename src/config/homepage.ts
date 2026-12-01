@@ -128,7 +128,7 @@ export const HOMEPAGE_DEFAULT: HomepageContent = {
       {
         icon: "Store",
         who: "Organisations",
-        risk: "Small businesses, clinics and lenders often decide without clear records.",
+        risk: "Businesses, clinics and lenders often decide without clear records.",
         action: "DukaAI turns handwritten sales books into records owners and lenders can rely on. For teams, I build secure web apps and AI assistants that answer from their own documents.",
         href: "/projects/dukaai",
         linkText: "See DukaAI",
@@ -166,7 +166,7 @@ export const HOMEPAGE_DEFAULT: HomepageContent = {
     items: [
       { icon: "Briefcase", title: "Hire me", body: "Product management or engineering roles, or a freelance project.", topic: "Hiring" },
       { icon: "Handshake", title: "Partner or invest", body: "Co-build, pilot or support INEZA AI, DukaAI or a new idea.", topic: "Partnership or investment" },
-      { icon: "FlaskConical", title: "Research together", body: "Studies on climate, health, small business or digital safety.", topic: "Research collaboration" },
+      { icon: "FlaskConical", title: "Research together", body: "Studies on climate, health, business or digital safety.", topic: "Research collaboration" },
     ],
   },
 };

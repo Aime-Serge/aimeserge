@@ -69,7 +69,7 @@ export const ABOUT_DEFAULT: AboutContent = {
     eyebrow: "About me",
     title: "I'm Aime Serge UKOBIZABA. I start with the risk, then build what reduces it.",
     lead:
-      "I'm a software engineer, product manager, researcher and founder in Kigali, Rwanda. I study the problems that put people at risk, in health, small business, climate and online safety, and lead safe, simple products from idea to launch that cut risk and cost for the people who face them.",
+      "I'm a software engineer, product manager, researcher and founder in Kigali, Rwanda. I study the problems that put people at risk, in health, business, climate and online safety, and lead safe, simple products from idea to launch that cut risk and cost for the people who face them.",
     photo: "/uploads/aime-serge-portrait.jpg",
     photoAlt: "Aime Serge UKOBIZABA, in a light blue shirt with arms crossed",
   },
@@ -80,7 +80,7 @@ export const ABOUT_DEFAULT: AboutContent = {
       "I studied Mathematics, Physics and Computer Science at Ecole Secondaire Bumbogo and graduated with honours in 2024, after a bootcamp in embedded systems and robotics.",
       "I trained as a software engineer with ALX Africa, then in cybersecurity. Security changed how I build: before writing code, I ask what could go wrong, and for whom. I worked as a software engineer and developer with teams at ALX, EF NEXUS, Bittwork Technology and Innovation Hacks, and led volunteer technology work for Rwanda Cancer Relief.",
       "The problems I have taken on since share a pattern: the biggest risks people face are often not technical at all. A referral that never comes back. A shop's records kept in a notebook. A crowded venue nobody is counting. So I research the problem first, and build only once I understand it.",
-      "Today I lead and co-found ventures that come out of that work: INEZA AI for clinics, DukaAI for small shops, SokoTrust for bean cooperatives selling to Kigali buyers, Sentinel for venue safety and E-Vuzi CarePath for referrals in primary health care. I also publish the research behind them.",
+      "Today I lead and co-found ventures that come out of that work: INEZA AI for clinics, DukaAI for businesses, SokoTrust for bean cooperatives selling to Kigali buyers, Sentinel for venue safety and E-Vuzi CarePath for referrals in primary health care. I also publish the research behind them.",
     ],
   },
   beliefs: {

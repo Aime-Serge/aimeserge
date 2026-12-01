@@ -36,8 +36,8 @@ export const fallbackProjects: Project[] = [
     title: "DukaAI",
     tagline: "Snap a photo of your sales notebook and get clear business records, debts and insights.",
     role: "Co-Founder & UX Analyst",
-    summary: "DukaAI helps small businesses and micro-finance institutions cut costs and make better decisions, starting from the handwritten notebooks they already use. Our team placed 2nd at Hacktoberfest Hack Day Kigali 2026.",
-    description: "Most small shops in Rwanda keep sales and credit in a handwritten notebook. DukaAI reads a photo of that notebook, in Kinyarwanda, French or English, and turns it into digital records. Owners see their sales, who still owes them money, and simple insights to cut costs, without changing how they work. The same records give micro-finance institutions a clearer picture of a business before they lend. Built with Google's Gemma 4 at Hacktoberfest Hack Day Kigali 2026, where we placed 2nd and moved on to the next phase.",
+    summary: "DukaAI helps businesses and micro-finance institutions cut costs and make better decisions, starting from the handwritten notebooks they already use. Our team placed 2nd at Hacktoberfest Hack Day Kigali 2026.",
+    description: "Many shops in Rwanda keep sales and credit in a handwritten notebook. DukaAI reads a photo of that notebook, in Kinyarwanda, French or English, and turns it into digital records. Owners see their sales, who still owes them money, and simple insights to cut costs, without changing how they work. The same records give micro-finance institutions a clearer picture of a business before they lend. Built with Google's Gemma 4 at Hacktoberfest Hack Day Kigali 2026, where we placed 2nd and moved on to the next phase.",
     tools: ["Gemma 4", "AI vision / handwriting recognition", "Kinyarwanda · French · English"],
     features: [
       "Turns a photo of a handwritten sales book into digital records",
