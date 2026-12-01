@@ -14,7 +14,7 @@ export const SITE = {
   location: "Kigali, Rwanda",
   responseTime: "I reply within 1–2 working days.",
   /** One-line positioning used on the homepage, in metadata and by the AI assistant. */
-  positioning: "I find and understand the risks that hold people back, research around them, and build technology that fixes them.",
+  positioning: "I research the risks that hold people back, then lead and build the products that reduce them.",
   social: {
     github: "https://github.com/aime-serge",
     linkedin: "https://www.linkedin.com/in/aimesergeukobizaba/",

@@ -140,7 +140,7 @@ Status: discovery. There is no code yet and no partnership is confirmed. The fir
     id: "sokotrust", slug: "sokotrust", featured: true, sortOrder: 6,
     title: "SokoTrust",
     tagline: "Bean cooperatives in Rwanda sell graded harvest straight to Kigali buyers, and a 20% mobile money deposit makes both sides trust the deal.",
-    role: "Product Manager & Software Engineer",
+    role: "Founder & Product Manager",
     summary: "A trust layer for farm sales: the buyer commits with a deposit before the beans leave the store, and pays the rest only when the delivery matches the grade. Sellers need only a basic phone.",
     description: `The problem: Rwanda harvested about 474,000 tonnes of beans in 2025 (NISR), and prices in Kigali have often been double those in other regions (MINAGRI eSoko data, 2019–20). Yet cooperatives still sell at the farm gate, at the trader's price. Prices are already public, so price information isn't what's missing. Trust is. In our interviews, buyers feared paying for quality they couldn't inspect, and sellers had been let down by late or failed digital payments.
 
