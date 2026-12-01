@@ -189,6 +189,15 @@ if (SITE) {
     if (h.database === "connected") ok(`Live site is connected; pages show ${h.content === "database" ? "database content" : "built-in content (no visible projects in the database yet)"}`);
     else if (h.database === "not_configured") bad("Live site has no database settings", "Add the variables in Vercel → Settings → Environment Variables (Production), then redeploy");
     else bad("Live site can't reach the database", "Check the Supabase values in Vercel match .env.local, then redeploy");
+    const AI_HELP = {
+      key_missing: ["The AI assistant has no key, so it answers with links only", "Add GEMINI_API_KEY in Vercel → Settings → Environment Variables (tick Production), then redeploy"],
+      key_rejected: ["Google rejected the AI key", "Create a new key at https://aistudio.google.com/apikey, replace GEMINI_API_KEY in Vercel, then redeploy"],
+      no_access: ["The AI key can't use the Gemini model", "In Google AI Studio / Cloud, enable the Generative Language API for the key's project and remove key restrictions that block it"],
+      quota_exceeded: ["The AI key's quota is used up for now", "Wait for it to reset, or enable billing for the key's Google project"],
+      unavailable: ["Google's AI service couldn't be reached just now", "Try again in a few minutes"],
+    };
+    if (h.ai === "connected") ok("AI assistant is connected: answers are written by the AI");
+    else if (AI_HELP[h.ai]) bad(...AI_HELP[h.ai]);
   } catch (e) {
     bad(`Couldn't reach ${SITE}: ${e.message}`);
   }
