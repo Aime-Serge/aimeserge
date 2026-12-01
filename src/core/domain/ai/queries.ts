@@ -34,7 +34,19 @@ export async function searchKnowledge(query: string, limit: number = 3): Promise
  * from the same content the pages show. The assistant can answer the basics
  * even when the knowledge notes are empty.
  */
-async function siteOverview(): Promise<string> {
+let overviewCache: { at: number; text: Promise<string> } | null = null;
+
+/** The overview, rebuilt at most once a minute per server. */
+function siteOverview(): Promise<string> {
+  if (!overviewCache || Date.now() - overviewCache.at > 60_000) {
+    const text = buildOverview();
+    overviewCache = { at: Date.now(), text };
+    text.catch(() => { overviewCache = null; });
+  }
+  return overviewCache.text;
+}
+
+async function buildOverview(): Promise<string> {
   const [profile, projects, research, roles] = await Promise.all([
     getProfile().catch(() => null),
     getProjects().catch(() => []),
@@ -63,19 +75,44 @@ async function siteOverview(): Promise<string> {
   return lines.filter((l, i, all) => l !== "" || all[i - 1] !== "").join("\n");
 }
 
-/** Everything the assistant needs for one question, plus the pages to show under its answer. */
-export async function assembleAIContext(query: string): Promise<{ context: string; pages: PageHit[] }> {
+/** Keep the most relevant part of a long page: the paragraphs that mention the question's words. */
+function excerpt(text: string, query: string, max = 1400): string {
+  const clean = text.replace(/[ \t]+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  const words = query.toLowerCase().split(/\W+/).filter((w) => w.length > 3);
+  const parts = clean.split(/\n+|(?<=\.)\s+/);
+  const scored = parts.map((p, i) => ({ p, i, s: words.filter((w) => p.toLowerCase().includes(w)).length }));
+  const picked = scored.filter((x) => x.s > 0).sort((a, b) => b.s - a.s || a.i - b.i);
+  const chosen = (picked.length ? picked : scored).slice(0, 12).sort((a, b) => a.i - b.i);
+  let out = "";
+  for (const { p } of chosen) {
+    if ((out + " " + p).length > max) break;
+    out += (out ? " " : "") + p;
+  }
+  return out || clean.slice(0, max);
+}
+
+/**
+ * Everything the assistant needs for one question, plus the pages to show under its answer.
+ * `searchQuery` may include the previous question, so "tell me more" keeps the topic.
+ */
+export async function assembleAIContext(searchQuery: string): Promise<{ context: string; pages: PageHit[] }> {
   const [overview, knowledge, pages] = await Promise.all([
     siteOverview(),
-    query ? searchKnowledge(query, 4) : Promise.resolve([]),
-    query ? findPages(query, { limit: 4, mode: "any" }) : Promise.resolve([]),
+    searchQuery ? searchKnowledge(searchQuery, 4) : Promise.resolve([]),
+    searchQuery ? findPages(searchQuery, { limit: 5, mode: "any" }) : Promise.resolve([]),
   ]);
 
   const parts = [`SITE OVERVIEW\n${overview}`];
   if (pages.length) {
     parts.push(
-      "PAGES THAT MATCH THE QUESTION (shown to the visitor as links under your answer)\n"
-        + pages.map((p) => `- ${p.title} (${p.kind}) · ${p.href} · ${p.snippet}`).join("\n"),
+      "CONTENT THAT MATCHES THE QUESTION (these pages are shown to the visitor as links under your answer)\n"
+        + pages.map((p, i) => [
+          `[${i + 1}] ${p.title} (${p.kind === "link" ? "external link" : p.kind}) · ${p.href}`,
+          `    Summary: ${p.snippet}`,
+          // Full text for the best matches, so details come from the page itself.
+          i < 3 && (p.short || p.body) ? `    Content: ${excerpt(`${p.short}\n${p.body}`, searchQuery)}` : "",
+        ].filter(Boolean).join("\n")).join("\n"),
     );
   }
   if (knowledge.length) {
