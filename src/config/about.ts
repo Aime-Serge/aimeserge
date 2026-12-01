@@ -80,7 +80,7 @@ export const ABOUT_DEFAULT: AboutContent = {
       "I studied Mathematics, Physics and Computer Science at Ecole Secondaire Bumbogo and graduated with honours in 2024, after a bootcamp in embedded systems and robotics.",
       "I trained as a software engineer with ALX Africa, then in cybersecurity. Security changed how I build: before writing code, I ask what could go wrong, and for whom. I worked as a software engineer and developer with teams at ALX, EF NEXUS, Bittwork Technology and Innovation Hacks, and led volunteer technology work for Rwanda Cancer Relief.",
       "The problems I have taken on since share a pattern: the biggest risks people face are often not technical at all. A referral that never comes back. A shop's records kept in a notebook. A crowded venue nobody is counting. So I research the problem first, and build only once I understand it.",
-      "Today I lead and co-found ventures that come out of that work: INEZA AI for clinics, DukaAI for small shops, Sentinel for venue safety and E-Vuzi CarePath for referrals in primary health care. I also publish the research behind them.",
+      "Today I lead and co-found ventures that come out of that work: INEZA AI for clinics, DukaAI for small shops, SokoTrust for bean cooperatives selling to Kigali buyers, Sentinel for venue safety and E-Vuzi CarePath for referrals in primary health care. I also publish the research behind them.",
     ],
   },
   beliefs: {
@@ -105,6 +105,7 @@ export const ABOUT_DEFAULT: AboutContent = {
     items: [
       { name: "Pierre Bahati", role: "Co-founder of INEZA AI", href: "/projects/ineza-ai" },
       { name: "Joseph Nsabimana", role: "Co-founder and lead researcher, E-Vuzi CarePath", href: "/projects/evuzi-carepath" },
+      { name: "Adejumo Kemisola Esther", role: "Research and requirements lead, SokoTrust", href: "/projects/sokotrust" },
       { name: "The DukaAI team", role: "2nd place at Hacktoberfest Hack Day Kigali 2026", href: "/projects/dukaai" },
       { name: "ALU Center for Health Innovation and Impact (CHII)", role: "Where INEZA AI is being built, part of the Africa Health Collaborative", href: "" },
       { name: "ALX Ventures", role: "I represent its programme for founders in Rwanda as an ambassador", href: "" },
