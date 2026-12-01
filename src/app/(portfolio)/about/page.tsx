@@ -40,7 +40,7 @@ export default async function AboutPage() {
       name: SITE.name,
       url: SITE.url,
       description: intro.lead,
-      jobTitle: "Founder, Product Manager and Software Engineer",
+      jobTitle: "Software Engineer, Product Manager, Researcher and Founder",
       address: { "@type": "PostalAddress", addressLocality: "Kigali", addressCountry: "RW" },
       sameAs: Object.values(SITE.social),
       ...(intro.photo ? { image: new URL(intro.photo, SITE.url).toString() } : {}),

@@ -6,15 +6,15 @@
 export const SITE = {
   name: "Aime Serge Ukobizaba",
   shortName: "Aime Serge",
-  headline: "Founder · Product Manager · Software Engineer",
+  headline: "Software Engineer · Product Manager · Researcher · Founder",
   description:
-    "Founder, product manager, software engineer and researcher in Kigali, Rwanda. I study the risks facing communities, people and organisations, then lead and build safe, practical products that reduce them.",
+    "Software engineer, product manager, researcher and founder in Kigali, Rwanda. I study the problems facing communities, people and organisations, then lead and build safe, practical products that reduce their risk and cost.",
   url: (process.env.NEXT_PUBLIC_SITE_URL || "https://aimeserge.vercel.app").replace(/\/$/, ""),
   email: "aimeserge51260@gmail.com",
   location: "Kigali, Rwanda",
   responseTime: "I reply within 1–2 working days.",
   /** One-line positioning used on the homepage, in metadata and by the AI assistant. */
-  positioning: "I find and understand the risks that hold people back, research around them, and build technology that fixes them.",
+  positioning: "I research the problems that hold people back, then lead and build products that reduce risk and cost.",
   social: {
     github: "https://github.com/aime-serge",
     linkedin: "https://www.linkedin.com/in/aimesergeukobizaba/",

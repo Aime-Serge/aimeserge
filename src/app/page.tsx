@@ -19,6 +19,7 @@ export const revalidate = 86400;
 
 // Shown only if the database is unreachable or empty.
 const FALLBACK_EXPERIENCE = [
+  { org: "SokoTrust", role: "Founder & Product Manager", when: "2026 – now" },
   { org: "INEZA AI", role: "Founder & Product Manager", when: "2026 – now" },
   { org: "DukaAI", role: "Co-Founder & UX Analyst", when: "2026 – now" },
   { org: "Z-Gate LTD", role: "Assistant Product Manager", when: "2026 – now" },
@@ -53,7 +54,7 @@ export default async function Home() {
     "@context": "https://schema.org",
     "@type": "Person",
     name: SITE.name,
-    jobTitle: "Founder, Product Manager and Software Engineer",
+    jobTitle: "Software Engineer, Product Manager, Researcher and Founder",
     url: SITE.url,
     email: `mailto:${SITE.email}`,
     address: { "@type": "PostalAddress", addressLocality: "Kigali", addressCountry: "RW" },
@@ -79,7 +80,7 @@ export default async function Home() {
             <p className="inline-flex items-center gap-2 rounded-full border border-cyan-500/20 bg-cyan-500/10 px-4 py-1.5 text-sm text-cyan-300">
               {/* Each role stays on one line; on phones the badge wraps only between roles. */}
               <span className="flex flex-wrap justify-center gap-x-1">
-                {["Founder", "Product Manager", "Software Engineer", "Researcher", profile.location].filter(Boolean).map((role, i, all) => (
+                {["Software Engineer", "Product Manager", "Researcher", "Founder & Entrepreneur", profile.location].filter(Boolean).map((role, i, all) => (
                   <span key={role} className="whitespace-nowrap">{role}{i < all.length - 1 && <span aria-hidden="true"> ·</span>}</span>
                 ))}
               </span>

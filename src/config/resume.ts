@@ -27,6 +27,7 @@ export const RESUME_EXCLUDE = ["University of Rwanda"];
 const org = (id: string, name: string): Organization => ({ id, name });
 const INEZA = org("ineza-ai", "INEZA AI");
 const DUKA = org("dukaai", "DukaAI");
+const SOKO = org("sokotrust", "SokoTrust");
 const ZGATE = org("z-gate", "Z-Gate LTD");
 const IHACKS = org("innovation-hacks", "Innovation Hacks");
 const ALX = org("alx-africa", "ALX Africa");
@@ -42,6 +43,11 @@ type Role = Omit<Experience, "id" | "companyId" | "company" | "skillsUsed" | "lo
   Partial<Pick<Experience, "employmentType" | "locationType" | "skillsUsed">> & { company: Organization };
 
 const roles: Role[] = [
+  {
+    company: SOKO, title: "Founder & Product Manager", location: "Kigali, Rwanda",
+    startDate: "2026-12-01",
+    description: "Founded SokoTrust, which lets bean cooperatives sell graded harvest straight to Kigali buyers, with a 20% mobile money deposit so both sides can trust the deal. I lead product: I led the pivot to SokoTrust, designed the USSD, mobile money and SMS flow for basic phones, and planned the pilot that tests our riskiest assumption first.",
+  },
   {
     company: INEZA, title: "Founder & Product Manager", location: "Kigali, Rwanda",
     startDate: "2026-03-01",
