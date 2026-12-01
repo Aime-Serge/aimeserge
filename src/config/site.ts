@@ -4,7 +4,7 @@
  * so a change of domain or headline is a one-line edit.
  */
 export const SITE = {
-  name: "Aime Serge Ukobizaba",
+  name: "Aime Serge UKOBIZABA",
   shortName: "Aime Serge",
   headline: "Software Engineer · Product Manager · Researcher · Founder",
   description:
