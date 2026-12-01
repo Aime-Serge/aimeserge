@@ -53,7 +53,7 @@ export default async function Home() {
     "@context": "https://schema.org",
     "@type": "Person",
     name: SITE.name,
-    jobTitle: "Software Engineer and Founder",
+    jobTitle: "Founder, Product Manager and Software Engineer",
     url: SITE.url,
     email: `mailto:${SITE.email}`,
     address: { "@type": "PostalAddress", addressLocality: "Kigali", addressCountry: "RW" },
@@ -63,7 +63,7 @@ export default async function Home() {
       { "@type": "Organization", name: "DukaAI" },
     ],
     knowsAbout: [
-      "Software engineering", "Product innovation", "Entrepreneurship", "Cybersecurity",
+      "Product management", "Software engineering", "Product innovation", "User research", "Entrepreneurship", "Cybersecurity",
       "Artificial intelligence", "Climate data research", "Digital health", "Risk analysis",
     ],
   };
@@ -77,7 +77,12 @@ export default async function Home() {
         <div className="container mx-auto px-6 text-center">
           <div className="mb-6 flex flex-wrap justify-center gap-2">
             <p className="inline-flex items-center gap-2 rounded-full border border-cyan-500/20 bg-cyan-500/10 px-4 py-1.5 text-sm text-cyan-300">
-              Founder · Software Engineer · Researcher · {profile.location}
+              {/* Each role stays on one line; on phones the badge wraps only between roles. */}
+              <span className="flex flex-wrap justify-center gap-x-1">
+                {["Founder", "Product Manager", "Software Engineer", "Researcher", profile.location].filter(Boolean).map((role, i, all) => (
+                  <span key={role} className="whitespace-nowrap">{role}{i < all.length - 1 && <span aria-hidden="true"> ·</span>}</span>
+                ))}
+              </span>
             </p>
             {profile.openToWork && (
               <p className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5 text-sm text-emerald-300">

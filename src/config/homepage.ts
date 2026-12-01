@@ -77,13 +77,13 @@ export const HOMEPAGE_DEFAULT: HomepageContent = {
   pillars: {
     visible: true,
     title: "Three ways I create impact",
-    intro: "I start new things, I study problems before I solve them, and I build so people stay safe.",
+    intro: "I lead products from idea to launch, I study problems before I solve them, and I build so people stay safe.",
     items: [
       {
         icon: "Lightbulb",
-        title: "Innovate: from idea to venture",
-        body: "I look for problems people live with every day and turn them into products. I founded INEZA AI, a health system for clinics, and co-founded DukaAI, which helps small shops keep clear records.",
-        outcome: "A real product, tested with the people it is for.",
+        title: "Lead the product: from idea to venture",
+        body: "As a founder and product manager, I take problems people live with every day and turn them into products: I talk to users, decide what to build first, set the roadmap and test early versions. I founded INEZA AI, where I lead product, and co-founded DukaAI.",
+        outcome: "A real product, shaped by and tested with the people it is for.",
       },
       {
         icon: "Microscope",
@@ -138,7 +138,7 @@ export const HOMEPAGE_DEFAULT: HomepageContent = {
   steps: {
     visible: true,
     title: "How I work",
-    intro: "The same four steps, whether it's a research study, a new venture or a client project.",
+    intro: "The product approach I use for every new venture, research study or client project.",
     items: [
       { icon: "Ear", title: "Listen", body: "Talk to the people who face the problem: health workers, shop owners, users." },
       { icon: "Microscope", title: "Research", body: "Gather the data and find the real risk: how big it is and who it affects." },
@@ -154,6 +154,7 @@ export const HOMEPAGE_DEFAULT: HomepageContent = {
     learning: [
       "ALX Software Engineering programme",
       "ALX Cybersecurity programme",
+      "ALX Professional Foundations: product and project management (top 5%)",
       "AWS AI/ML Scholars: Agentic AI engineering (graduate)",
       "Google Cloud skill badges",
     ],
@@ -163,7 +164,7 @@ export const HOMEPAGE_DEFAULT: HomepageContent = {
     title: "Let's build something that matters",
     intro: "Pick what fits, and tell me a little about it.",
     items: [
-      { icon: "Briefcase", title: "Hire me", body: "Full-time roles, product work or a freelance project.", topic: "Hiring" },
+      { icon: "Briefcase", title: "Hire me", body: "Product management or engineering roles, or a freelance project.", topic: "Hiring" },
       { icon: "Handshake", title: "Partner or invest", body: "Co-build, pilot or support INEZA AI, DukaAI or a new idea.", topic: "Partnership or investment" },
       { icon: "FlaskConical", title: "Research together", body: "Studies on climate, health, small business or digital safety.", topic: "Research collaboration" },
     ],
