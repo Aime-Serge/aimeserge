@@ -166,7 +166,9 @@ function projectDetail(p: TerminalData["projects"][number]) {
         <Link href={`/projects/${p.slug}`} className="text-cyan-400 underline underline-offset-4 hover:text-cyan-300">
           Read the full story
         </Link>
-        {p.url && <ExtLink href={p.url}>Live link</ExtLink>}
+        {p.url && (p.url.startsWith("/")
+          ? <Link href={p.url} className="text-cyan-400 underline underline-offset-4 hover:text-cyan-300">{p.url.startsWith("/research/") ? "The research behind it" : "More on this site"}</Link>
+          : <ExtLink href={p.url}>Live link</ExtLink>)}
         <Run cmd="projects">All projects</Run>
         {isFounder(p.role) && <Run cmd="partner">Partner or invest</Run>}
       </Next>
@@ -186,6 +188,10 @@ export const COMMANDS: CommandDef[] = [
         <Title>Aime Serge Ukobizaba · {data.profile.location}</Title>
         <p className="max-w-3xl text-slate-300">{SITE.positioning}</p>
         <p className="mt-2 max-w-3xl text-slate-400">{data.profile.bio}</p>
+        <p className="mt-1 text-slate-400">
+          My story, what I believe and who I build with:{" "}
+          <Link href="/about" className="text-cyan-400 underline underline-offset-4 hover:text-cyan-300">the About page</Link>.
+        </p>
         <div className="mt-2 text-slate-300">
           <div>1. <span className="text-white">Innovator and founder</span>: I start things that solve real problems.</div>
           <div>2. <span className="text-white">Research for impact</span>: I study a risk before I build anything.</div>

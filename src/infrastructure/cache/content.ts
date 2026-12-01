@@ -12,7 +12,7 @@ export const CONTENT_TTL = 60 * 60 * 24;
 type Effect = { tags: string[]; paths: Array<[string, ("page" | "layout")?]> };
 
 const EFFECTS: Record<string, Effect> = {
-  projects: { tags: ["projects"], paths: [["/projects"], ["/projects/[slug]", "page"], ["/"], ["/terminal"]] },
+  projects: { tags: ["projects"], paths: [["/projects"], ["/projects/[slug]", "page"], ["/"], ["/about"], ["/terminal"]] },
   research: { tags: ["research"], paths: [["/research"], ["/research/[slug]", "page"], ["/terminal"]] },
   certificates: { tags: ["certificates"], paths: [["/resume"], ["/terminal"]] },
   experiences: { tags: ["experiences"], paths: [["/resume"], ["/"], ["/terminal"]] },
@@ -23,8 +23,8 @@ const EFFECTS: Record<string, Effect> = {
   articles: { tags: ["posts", "articles"], paths: [["/blog"], ["/blog/[id]", "page"], ["/feed.xml"], ["/terminal"]] },
   profile: { tags: ["profile"], paths: [["/"], ["/resume"], ["/terminal"]] },
   posts: { tags: ["posts"], paths: [["/blog"]] },
-  // Homepage sections and site settings (footer, page text, Google verification): every page.
-  site_content: { tags: ["homepage", "settings"], paths: [["/", "layout"]] },
+  // Homepage and About sections, site settings (footer, page text, Google verification): every page.
+  site_content: { tags: ["homepage", "about", "settings"], paths: [["/", "layout"]] },
   contacts: { tags: [], paths: [] },
 };
 

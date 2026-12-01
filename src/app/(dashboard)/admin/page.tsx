@@ -7,7 +7,7 @@ import { type ComponentProps, type FormEvent, useCallback, useEffect, useState }
 import {
   type LucideIcon, LayoutDashboard, LayoutTemplate, Settings, FolderKanban, FlaskConical, Newspaper, User, FileText,
   Briefcase, GraduationCap, Award, Trophy, MessageSquare, Brain, Bot, Send, Plus, Download, X,
-  ExternalLink,
+  ExternalLink, UserRound,
 } from "lucide-react";
 import { cn } from "@/infrastructure/security/headers";
 import { isTextUIPart, type UIMessage } from "ai";
@@ -25,6 +25,7 @@ import ManualSyncTool from "@/presentation/components/features/ManualSyncTool";
 import SiteHealthPanel from "@/presentation/components/features/SiteHealthPanel";
 import ResumeSectionManager from "@/presentation/components/features/ResumeSectionManager";
 import HomepageEditor from "@/presentation/components/features/HomepageEditor";
+import AboutEditor from "@/presentation/components/features/AboutEditor";
 import SettingsEditor from "@/presentation/components/features/SettingsEditor";
 
 type EditableAdminItem = Record<string, unknown>;
@@ -52,6 +53,7 @@ const GROUPS: Array<{ title: string; tabs: Tab[] }> = [
     tabs: [
       { id: "profile", label: "Homepage intro", icon: User, intro: "Headline, short intro, location and the open-to-work badge.", preview: "/" },
       { id: "homepage", label: "Homepage sections", icon: LayoutTemplate, intro: "Recognition, pillars, who your work protects, how you work, learning and the closing call to action. Edit text, add or reorder cards, pick icons, or hide a section.", preview: "/" },
+      { id: "about", label: "About page", icon: UserRound, intro: "Your photo, story, what you believe and who you build with. Current projects are listed automatically.", preview: "/about" },
       { id: "projects", label: "Projects & ventures", icon: FolderKanban, intro: "Ventures and projects. Featured ones appear on the homepage.", create: "New project", preview: "/projects" },
       { id: "research", label: "Research", icon: FlaskConical, intro: "Studies and papers on the research page.", create: "New research", preview: "/research" },
       { id: "articles", label: "Blog", icon: Newspaper, intro: "Write, save drafts and publish articles.", create: "New article", preview: "/blog" },
@@ -303,6 +305,7 @@ export default function AdminDashboard() {
             {activeTab === "overview" && <SiteHealthPanel onOpenTab={openTab} />}
             {activeTab === "profile" && <ProfileEditor />}
             {activeTab === "homepage" && <HomepageEditor />}
+            {activeTab === "about" && <AboutEditor />}
             {activeTab === "settings" && <SettingsEditor />}
             {activeTab === "cv" && (
               <div className="space-y-8">

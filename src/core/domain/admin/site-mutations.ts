@@ -12,6 +12,7 @@ import { CONTENT_TABLES, revalidateContent } from "@/infrastructure/cache/conten
 import type { ActionResult } from "./content-mutations";
 import { homepageSchema, mergeHomepage, type HomepageContent } from "@/config/homepage";
 import { settingsSchema, mergeSettings, type SiteSettings } from "@/config/settings";
+import { aboutSchema, mergeAbout, type AboutContent } from "@/config/about";
 
 // ─── Site health ─────────────────────────────────────────────────────────
 
@@ -411,6 +412,61 @@ const shieldedResetHomepage = withShield("homepage_reset", resetHomepageBase, { 
 export async function resetHomepage(): Promise<ActionResult> {
   try {
     return await shieldedResetHomepage(undefined as never);
+  } catch (e) {
+    return { success: false, message: e instanceof Error ? e.message : "Couldn't reset." };
+  }
+}
+
+// ─── About page ──────────────────────────────────────────────────────────
+
+async function getAboutForAdminBase(): Promise<ActionResult<{ content: AboutContent; saved: boolean }>> {
+  const db = await validateAdminSession();
+  const { data, error } = await db.from("site_content").select("value").eq("key", "about").maybeSingle();
+  if (error) return { success: false, message: `Couldn't load the About page: ${error.message}` };
+  return { success: true, message: "ok", data: { content: mergeAbout(data?.value), saved: Boolean(data) } };
+}
+
+const shieldedGetAbout = withShield("about_get", getAboutForAdminBase, { limit: 30 });
+export async function getAboutForAdmin(): Promise<ActionResult<{ content: AboutContent; saved: boolean }>> {
+  try {
+    return await shieldedGetAbout(undefined as never);
+  } catch (e) {
+    return { success: false, message: e instanceof Error ? e.message : "Couldn't load the About page." };
+  }
+}
+
+async function saveAboutBase(input: AboutContent): Promise<ActionResult> {
+  const db = await validateAdminSession();
+  const parsed = aboutSchema.safeParse(input);
+  if (!parsed.success) return { success: false, message: parsed.error.issues[0]?.message || "Check the form." };
+  const { error } = await db.from("site_content").upsert({ key: "about", value: parsed.data, updated_at: new Date().toISOString() });
+  if (error) return { success: false, message: `Couldn't save: ${error.message}` };
+  revalidateContent("site_content");
+  return { success: true, message: "About page saved. It updates within seconds." };
+}
+
+const shieldedSaveAbout = withShield("about_save", saveAboutBase, { limit: 20, auditLog: true });
+export async function saveAbout(input: AboutContent): Promise<ActionResult> {
+  try {
+    return await shieldedSaveAbout(input);
+  } catch (e) {
+    return { success: false, message: e instanceof Error ? e.message : "Couldn't save." };
+  }
+}
+
+/** Remove the saved About page so the site shows the built-in version again. */
+async function resetAboutBase(): Promise<ActionResult> {
+  const db = await validateAdminSession();
+  const { error } = await db.from("site_content").delete().eq("key", "about");
+  if (error) return { success: false, message: `Couldn't reset: ${error.message}` };
+  revalidateContent("site_content");
+  return { success: true, message: "About page reset to the built-in version." };
+}
+
+const shieldedResetAbout = withShield("about_reset", resetAboutBase, { limit: 5, auditLog: true });
+export async function resetAbout(): Promise<ActionResult> {
+  try {
+    return await shieldedResetAbout(undefined as never);
   } catch (e) {
     return { success: false, message: e instanceof Error ? e.message : "Couldn't reset." };
   }
