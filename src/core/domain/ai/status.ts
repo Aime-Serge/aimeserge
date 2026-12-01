@@ -13,11 +13,10 @@ export type AIStatus =
   | "quota_exceeded" // the key's free or paid quota is used up for now
   | "unavailable";   // Google couldn't be reached or returned an error
 
-/** The model the assistant uses (keep in step with /api/v1/ai/chat). */
-export const ASSISTANT_MODEL = "gemini-2.5-flash";
+import { forgetGeminiModel, resolveGeminiModel } from "./model";
 
 const TTL_MS = 10 * 60_000;
-type Result = { status: AIStatus; detail?: string };
+type Result = { status: AIStatus; detail?: string; model?: string };
 let cached: { at: number; result: Result } | null = null;
 
 /**
@@ -34,8 +33,9 @@ export async function getAIStatus(): Promise<Result> {
   const base = (process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta").replace(/\/$/, "");
   let status: AIStatus;
   let detail: string | undefined;
+  const model = await resolveGeminiModel(apiKey);
   try {
-    const res = await fetch(`${base}/models/${ASSISTANT_MODEL}:generateContent`, {
+    const res = await fetch(`${base}/models/${model}:generateContent`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
@@ -51,10 +51,12 @@ export async function getAIStatus(): Promise<Result> {
       let reason = "";
       try {
         const err = (JSON.parse(raw) as { error?: { status?: string; message?: string } }).error;
-        reason = [err?.status, err?.message?.split(/[.\n]/)[0]].filter(Boolean).join(": ");
+        reason = [err?.status, err?.message?.split(/\.\s|\n/)[0]].filter(Boolean).join(": ");
       } catch { /* not JSON */ }
       detail = `${res.status}${reason ? ` ${reason}` : ""}`.replaceAll(apiKey, "[key]").slice(0, 160);
       const text = raw.toUpperCase();
+      // The chosen model has been retired: pick again next time.
+      if (res.status === 404) forgetGeminiModel();
       if (res.status === 429 || text.includes("RESOURCE_EXHAUSTED")) status = "quota_exceeded";
       else if (text.includes("API_KEY_INVALID") || text.includes("API KEY NOT VALID") || res.status === 401) status = "key_rejected";
       else if (res.status === 403 || text.includes("PERMISSION_DENIED") || text.includes("SERVICE_DISABLED")) status = "no_access";
@@ -65,7 +67,7 @@ export async function getAIStatus(): Promise<Result> {
     status = "unavailable";
     detail = e instanceof Error && e.name === "TimeoutError" ? "timed out after 8 s" : "network error";
   }
-  const result = { status, detail };
+  const result = { status, detail, model };
   cached = { at: Date.now(), result };
   return result;
 }

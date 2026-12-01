@@ -1,6 +1,6 @@
 import { assembleAIContext, getSystemPrompt } from "@/core/domain/ai/queries";
 import { topicWordCount, type PageHit } from "@/core/domain/search/findPages";
-import { ASSISTANT_MODEL } from "@/core/domain/ai/status";
+import { forgetGeminiModel, resolveGeminiModel } from "@/core/domain/ai/model";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { streamText } from "ai";
 import { z } from "zod";
@@ -94,14 +94,20 @@ export async function POST(req: NextRequest) {
           // GEMINI_BASE_URL is only for local testing against a stand-in server; leave it unset.
           const google = createGoogleGenerativeAI({ apiKey, ...(process.env.GEMINI_BASE_URL ? { baseURL: process.env.GEMINI_BASE_URL } : {}) });
           const result = streamText({
-            model: google(ASSISTANT_MODEL),
+            model: google(await resolveGeminiModel(apiKey)),
             system: getSystemPrompt(context),
             messages: messages.map((m) => ({ role: m.role, content: m.content })),
             maxOutputTokens: 800,
             // One retry: if the AI is down, the visitor gets the search results quickly instead.
             maxRetries: 1,
             abortSignal: req.signal,
-            onError: () => {}, // handled below: errors surface while reading the stream
+            // Errors while streaming arrive here (the stream then just ends): log them, and
+            // if the model has been retired, choose again on the next question.
+            onError: ({ error }) => {
+              const message = error instanceof Error ? error.message : String(error);
+              if (/not found|no longer available|404/i.test(message)) forgetGeminiModel();
+              console.error("Assistant model failed, answering with search results only:", message);
+            },
           });
           for await (const delta of result.textStream) {
             if (!delta) continue;
@@ -110,7 +116,10 @@ export async function POST(req: NextRequest) {
           }
         } catch (e) {
           if (req.signal.aborted) return controller.close();
-          console.error("Assistant model failed, answering with search results only:", e instanceof Error ? e.message : e);
+          const message = e instanceof Error ? e.message : String(e);
+          // A retired model: choose again on the next question.
+          if (/not found|no longer available|404/i.test(message)) forgetGeminiModel();
+          console.error("Assistant model failed, answering with search results only:", message);
         }
       } else {
         console.error("Assistant: GEMINI_API_KEY is not set, answering with search results only.");
