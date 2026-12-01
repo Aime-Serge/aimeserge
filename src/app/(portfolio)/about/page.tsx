@@ -7,6 +7,9 @@ import { getAboutContent, getHomepageContent, getProfile, getProjects, getSiteSe
 // Static page, refreshed when the About page or projects are saved in the admin (or daily).
 export const revalidate = 86400;
 
+/** How the About page writes the name: family name in capitals. */
+const FULL_NAME = "Aime Serge UKOBIZABA";
+
 // Text is edited in Admin → About page (src/config/about.ts). "Now" lists current projects automatically.
 
 export async function generateMetadata() {
@@ -14,12 +17,12 @@ export async function generateMetadata() {
   const title = about.seo.title || "About";
   const description = about.seo.description || about.intro.lead;
   return {
-    title,
+    title: { absolute: `${title} | ${FULL_NAME}` },
     description,
     alternates: { canonical: "/about" },
     openGraph: {
-      title: `${title} | ${SITE.shortName}`, description, url: "/about", type: "profile",
-      ...(about.intro.photo ? { images: [{ url: about.intro.photo, alt: about.intro.photoAlt || SITE.name }] } : {}),
+      title: `${title} | ${FULL_NAME}`, description, url: "/about", type: "profile",
+      ...(about.intro.photo ? { images: [{ url: about.intro.photo, alt: about.intro.photoAlt || FULL_NAME }] } : {}),
     },
   };
 }
@@ -59,7 +62,7 @@ export default async function AboutPage() {
             {/* eslint-disable-next-line @next/next/no-img-element -- the photo can be any uploaded URL */}
             <img
               src={intro.photo}
-              alt={intro.photoAlt || SITE.name}
+              alt={intro.photoAlt || FULL_NAME}
               width={567}
               height={709}
               fetchPriority="high"
