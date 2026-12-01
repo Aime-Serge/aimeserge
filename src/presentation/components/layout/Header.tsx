@@ -10,9 +10,10 @@ import GlobalSearch from "@/presentation/components/features/GlobalSearch";
 const navItems = [
   { name: "Projects", href: "/projects" },
   { name: "Research", href: "/research" },
-  { name: "About", href: "/about" },
   { name: "Blog", href: "/blog" },
   { name: "Resume", href: "/resume" },
+  // About sits next to Contact: the usual place, and the natural path from "who is this?" to "get in touch".
+  { name: "About", href: "/about" },
   { name: "Contact", href: "/contact" },
 ];
 
