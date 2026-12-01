@@ -50,7 +50,7 @@ async function finish() {
         unavailable: ["Google's AI service couldn't be reached just now", "Try again in a few minutes"],
       };
       if (h.ai === "connected") ok("AI assistant is connected: answers are written by the AI");
-      else if (AI_HELP[h.ai]) bad(...AI_HELP[h.ai]);
+      else if (AI_HELP[h.ai]) bad(AI_HELP[h.ai][0] + (h.aiDetail ? ` (Google says: ${h.aiDetail})` : ""), AI_HELP[h.ai][1]);
       else warn("The live site doesn't report the AI assistant's status yet", "Publish the latest version, then run this again");
     } catch (e) {
       bad(`Couldn't reach ${SITE}: ${e.message}`);
