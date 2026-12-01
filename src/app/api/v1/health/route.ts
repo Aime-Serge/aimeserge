@@ -40,7 +40,13 @@ export async function GET(request: NextRequest) {
   }
 
   return NextResponse.json(
-    { database, content, ai: (await aiStatus).status, ...((await aiStatus).detail ? { aiDetail: (await aiStatus).detail } : {}), checkedAt: new Date().toISOString() },
+    { database, content, ...(await aiFields(aiStatus)), checkedAt: new Date().toISOString() },
     { status: database === "connected" ? 200 : 503, headers: { "Cache-Control": "no-store" } },
   );
+}
+
+/** "ai" status, plus the model in use and Google's reason when something is wrong. */
+async function aiFields(pending: ReturnType<typeof getAIStatus>) {
+  const { status, detail, model } = await pending;
+  return { ai: status, ...(model ? { aiModel: model } : {}), ...(detail ? { aiDetail: detail } : {}) };
 }

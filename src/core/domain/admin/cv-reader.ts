@@ -2,6 +2,7 @@ import { generateObject } from "ai";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { cvSchema, cvModelSchema, normaliseMonth, type CvData } from "./cv-schema";
 import { RESUME_EXCLUDE } from "@/config/resume";
+import { resolveGeminiModel } from "@/core/domain/ai/model";
 
 /**
  * Reads a CV PDF into structured resume sections with Gemini, then checks the
@@ -30,7 +31,7 @@ export async function readCv(bytes: Uint8Array, apiKey: string): Promise<CvData>
 
   const google = createGoogleGenerativeAI({ apiKey });
   const { object } = await generateObject({
-    model: google("gemini-2.5-flash"),
+    model: google(await resolveGeminiModel(apiKey)),
     schema: cvModelSchema,
     system: CV_RULES,
     messages: [{
