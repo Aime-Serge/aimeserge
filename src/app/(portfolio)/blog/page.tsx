@@ -35,7 +35,7 @@ export default async function BlogPage() {
     "creator": {
       "@type": "Person",
       "name": SITE.name,
-      "jobTitle": "Senior Software Engineer, Product Manager, Researcher and Founder"
+      "jobTitle": "Software Engineer, Product Manager, Researcher and Founder"
     },
     "blogPost": posts
       .filter(post => post.article)

@@ -31,7 +31,7 @@ export default async function ResearchPage() {
     "mainEntity": {
       "@type": "Person",
       "name": SITE.name,
-      "jobTitle": "Senior Software Engineer, Product Manager, Researcher and Founder",
+      "jobTitle": "Software Engineer, Product Manager, Researcher and Founder",
       "url": SITE.url
     },
     "hasPart": researchPapers.map(paper => ({

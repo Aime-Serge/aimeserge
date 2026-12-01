@@ -368,7 +368,7 @@ export const getLatestResume = async (): Promise<string | null> => (await getPro
 
 export const DEFAULT_PROFILE: Profile = {
   headline: SITE.positioning,
-  bio: "I'm Aime Serge, a senior software engineer, product manager, researcher and founder in Kigali. I study real problems in health, small business, climate and online safety, and lead them from idea to safe, simple products that help communities, people and organisations cut risk and cost.",
+  bio: "I'm Aime Serge, a software engineer, product manager, researcher and founder in Kigali. I study real problems in health, small business, climate and online safety, and lead them from idea to safe, simple products that help communities, people and organisations cut risk and cost.",
   location: SITE.location,
   openToWork: false,
   availabilityNote: "",

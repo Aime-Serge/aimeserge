@@ -10,7 +10,7 @@ UPDATE public.profile
    );
 
 UPDATE public.profile
-   SET bio = 'I''m Aime Serge, a senior software engineer, product manager, researcher and founder in Kigali. I study real problems in health, small business, climate and online safety, and lead them from idea to safe, simple products that help communities, people and organisations cut risk and cost.',
+   SET bio = 'I''m Aime Serge, a software engineer, product manager, researcher and founder in Kigali. I study real problems in health, small business, climate and online safety, and lead them from idea to safe, simple products that help communities, people and organisations cut risk and cost.',
        updated_at = now()
  WHERE id = 1
    AND bio IN (
