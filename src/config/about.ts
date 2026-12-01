@@ -69,7 +69,7 @@ export const ABOUT_DEFAULT: AboutContent = {
     eyebrow: "About me",
     title: "I'm Aime Serge. I start with the risk, then build what reduces it.",
     lead:
-      "I'm a founder, product manager, software engineer and researcher in Kigali, Rwanda. I study the problems that put people at risk, in health, small business, climate and online safety, and lead safe, simple products from idea to launch with the people who face them.",
+      "I'm a senior software engineer, product manager, researcher and founder in Kigali, Rwanda. I study the problems that put people at risk, in health, small business, climate and online safety, and lead safe, simple products from idea to launch that cut risk and cost for the people who face them.",
     photo: "/uploads/aime-serge-portrait.jpg",
     photoAlt: "Aime Serge Ukobizaba, in a light blue shirt with arms crossed",
   },
@@ -120,7 +120,7 @@ export const ABOUT_DEFAULT: AboutContent = {
   seo: {
     title: "About",
     description:
-      "Aime Serge Ukobizaba: founder, product manager, software engineer and researcher in Kigali, Rwanda. How I got here, what I believe and what I'm building now.",
+      "Aime Serge Ukobizaba: senior software engineer, product manager, researcher and founder in Kigali, Rwanda. How I got here, what I believe and what I'm building now.",
   },
 };
 

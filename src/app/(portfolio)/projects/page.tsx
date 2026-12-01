@@ -32,7 +32,7 @@ export default async function ProjectsPage() {
     "mainEntity": {
       "@type": "Person",
       "name": SITE.name,
-      "jobTitle": "Founder, Product Manager and Software Engineer"
+      "jobTitle": "Senior Software Engineer, Product Manager, Researcher and Founder"
     },
     "hasPart": projects.map(project => ({
       "@type": "SoftwareApplication",
