@@ -17,16 +17,23 @@ export type AIStatus =
 export const ASSISTANT_MODEL = "gemini-2.5-flash";
 
 const TTL_MS = 10 * 60_000;
-let cached: { at: number; status: AIStatus } | null = null;
+type Result = { status: AIStatus; detail?: string };
+let cached: { at: number; result: Result } | null = null;
 
-export async function getAIStatus(): Promise<AIStatus> {
+/**
+ * `detail` is Google's error code and a short reason (e.g. "400 FAILED_PRECONDITION:
+ * User location is not supported"), so a problem can be diagnosed from the health
+ * check. It never contains the key.
+ */
+export async function getAIStatus(): Promise<Result> {
   const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-  if (!apiKey) return "key_missing";
-  if (cached && Date.now() - cached.at < TTL_MS) return cached.status;
+  if (!apiKey) return { status: "key_missing" };
+  if (cached && Date.now() - cached.at < (cached.result.status === "connected" ? TTL_MS : 60_000)) return cached.result;
 
   // GEMINI_BASE_URL is only for local testing against a stand-in server; leave it unset.
   const base = (process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta").replace(/\/$/, "");
   let status: AIStatus;
+  let detail: string | undefined;
   try {
     const res = await fetch(`${base}/models/${ASSISTANT_MODEL}:generateContent`, {
       method: "POST",
@@ -40,16 +47,25 @@ export async function getAIStatus(): Promise<AIStatus> {
     });
     if (res.ok) status = "connected";
     else {
-      const text = (await res.text().catch(() => "")).toUpperCase();
+      const raw = await res.text().catch(() => "");
+      let reason = "";
+      try {
+        const err = (JSON.parse(raw) as { error?: { status?: string; message?: string } }).error;
+        reason = [err?.status, err?.message?.split(/[.\n]/)[0]].filter(Boolean).join(": ");
+      } catch { /* not JSON */ }
+      detail = `${res.status}${reason ? ` ${reason}` : ""}`.replaceAll(apiKey, "[key]").slice(0, 160);
+      const text = raw.toUpperCase();
       if (res.status === 429 || text.includes("RESOURCE_EXHAUSTED")) status = "quota_exceeded";
       else if (text.includes("API_KEY_INVALID") || text.includes("API KEY NOT VALID") || res.status === 401) status = "key_rejected";
       else if (res.status === 403 || text.includes("PERMISSION_DENIED") || text.includes("SERVICE_DISABLED")) status = "no_access";
       else if (res.status === 400 && text.includes("API KEY")) status = "key_rejected";
       else status = "unavailable";
     }
-  } catch {
+  } catch (e) {
     status = "unavailable";
+    detail = e instanceof Error && e.name === "TimeoutError" ? "timed out after 8 s" : "network error";
   }
-  cached = { at: Date.now(), status };
-  return status;
+  const result = { status, detail };
+  cached = { at: Date.now(), result };
+  return result;
 }
