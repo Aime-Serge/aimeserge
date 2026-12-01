@@ -47,7 +47,7 @@ Status: early, and honest about it. So far: two interviews (one buyer, one farme
     'Aime Serge UKOBIZABA',
     'Adejumo Kemisola Esther'
   ],
-  'Team Hallelujah Stars · Investor pitch',
+  'Hallelujah Stars',
   TRUE, 6
 )
 ON CONFLICT (slug) DO NOTHING;

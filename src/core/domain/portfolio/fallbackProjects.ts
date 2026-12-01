@@ -165,7 +165,7 @@ Status: early, and honest about it. So far: two interviews (one buyer, one farme
     images: ["/uploads/sokotrust-thumbnail.svg"],
     createdAt: "2026-12-01", isVisible: true, isCurrent: true,
     startDate: { month: "", year: "2026" },
-    contributors: [ME, "Adejumo Kemisola Esther"], association: "Team Hallelujah Stars · Investor pitch",
+    contributors: [ME, "Adejumo Kemisola Esther"], association: "Hallelujah Stars",
   },
   {
     id: "second-look", slug: "second-look", featured: true, sortOrder: 7,
