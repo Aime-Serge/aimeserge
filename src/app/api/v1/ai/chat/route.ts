@@ -1,19 +1,24 @@
 import { assembleAIContext, getSystemPrompt } from "@/core/domain/ai/queries";
+import type { PageHit } from "@/core/domain/search/findPages";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { streamText } from "ai";
+import { generateText } from "ai";
 import { z } from "zod";
 import { rateLimit } from "@/infrastructure/security/rateLimit";
 import { redactPII } from "@/infrastructure/security/piiFilter";
 import { NextRequest, NextResponse } from "next/server";
 
+/**
+ * The site's AI assistant, and its search: every question also finds the
+ * matching pages, which are returned as links under the answer.
+ * If the AI can't answer (no key, outage, quota), the visitor still gets
+ * those links, never an empty reply.
+ */
 export const maxDuration = 60;
-export const runtime = 'edge';
 
-// Input validation schema
 // Visitors may only send user/assistant turns. Allowing "system" or "tool"
 // roles from the browser lets anyone inject instructions into the model.
 const chatMessageSchema = z.object({
-  role: z.enum(['user', 'assistant']),
+  role: z.enum(["user", "assistant"]),
   content: z.string().min(1).max(4000),
   id: z.string().max(100).optional(),
 });
@@ -23,76 +28,70 @@ const chatPayloadSchema = z.object({
   messages: z.array(chatMessageSchema).min(1).max(40).transform((m) => m.slice(-20)),
 });
 
+type Page = { title: string; href: string; type: PageHit["kind"]; snippet: string };
+const toPages = (hits: PageHit[]): Page[] => hits.map((h) => ({ title: h.title, href: h.href, type: h.kind, snippet: h.snippet }));
+
+/** What the visitor sees when the AI isn't available: an honest note and the matching pages. */
+function fallbackAnswer(pages: Page[]): string {
+  return pages.length
+    ? "Here's what I found on the site:"
+    : "I couldn't find that on the site. You can browse the projects or research, or ask Aime directly through the contact page.";
+}
+
+const FALLBACK_PAGES: Page[] = [
+  { title: "Projects & ventures", href: "/projects", type: "page", snippet: "Every venture and project, with the problem it solves." },
+  { title: "Contact", href: "/contact", type: "page", snippet: "Hire, partner, invest or collaborate: send a message." },
+];
+
 export async function POST(req: NextRequest) {
+  if (!req.headers.get("content-type")?.includes("application/json")) {
+    return NextResponse.json({ error: "Invalid Content-Type. Expected application/json" }, { status: 400 });
+  }
+
+  const clientIP = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anonymous";
+  if (!(await rateLimit.check(15, 60_000, `chat:${clientIP}`)).success) {
+    return NextResponse.json({ error: "You're asking quickly. Please wait a moment and try again." }, { status: 429 });
+  }
+
+  const payload = chatPayloadSchema.safeParse(await req.json().catch(() => null));
+  if (!payload.success) {
+    return NextResponse.json({ error: "Invalid request format" }, { status: 400 });
+  }
+  const messages = payload.data.messages;
+
+  // Search with the visitor's latest question, with personal details removed.
+  const lastUserMessage = [...messages].reverse().find((m) => m.role === "user");
+  const userQuery = redactPII(lastUserMessage?.content || "");
+
+  let pages: Page[] = [];
+  let context = "No question yet. Greet the visitor in one short sentence.";
   try {
-    // 0. Validate Content-Type
-    const contentType = req.headers.get("content-type");
-    if (!contentType?.includes("application/json")) {
-      return NextResponse.json(
-        { error: "Invalid Content-Type. Expected application/json" },
-        { status: 400 }
-      );
-    }
+    const assembled = await assembleAIContext(userQuery);
+    context = assembled.context;
+    pages = toPages(assembled.pages);
+  } catch (e) {
+    console.error("Assistant context failed:", e instanceof Error ? e.message : e);
+  }
 
-    // 1. Rate limiting
-    const clientIP = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anonymous";
-    const rateLimitResult = await rateLimit.check(15, 60_000, `chat:${clientIP}`);
-    
-    if (!rateLimitResult.success) {
-      return NextResponse.json(
-        { error: "Rate limit exceeded. Please retry shortly." },
-        { status: 429 }
-      );
-    }
+  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  if (!apiKey) {
+    console.error("Assistant: GEMINI_API_KEY is not set, answering with search results only.");
+    return NextResponse.json({ text: fallbackAnswer(pages), pages: pages.length ? pages : FALLBACK_PAGES, ai: false });
+  }
 
-    // 2. Parse and validate payload
-    const rawPayload = await req.json();
-    const payload = chatPayloadSchema.safeParse(rawPayload);
-    
-    if (!payload.success) {
-      console.error("Invalid chat payload:", payload.error.issues);
-      return NextResponse.json(
-        { error: "Invalid request format" },
-        { status: 400 }
-      );
-    }
-
-    const messages = payload.data.messages;
-
-    // 3. Extract and Redact Query (Security Hardening)
-    const lastUserMessage = [...messages].reverse().find((m) => m.role === 'user');
-    const rawUserQuery = lastUserMessage?.content || "";
-    const userQuery = redactPII(rawUserQuery);
-
-    // 4. Assemble RAG Context
-    let context = "";
-    if (userQuery) {
-      context = await assembleAIContext(userQuery);
-    } else {
-      context = "No question yet. Greet the visitor in one short sentence.";
-    }
-
-    // 5. Stream Response with Vercel AI SDK + Gemini
-    const google = createGoogleGenerativeAI({
-      apiKey: process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY,
-    });
-
-    const convertedMessages = messages.map((m) => ({ role: m.role, content: m.content }));
-
-    const result = await streamText({
-      model: google('gemini-2.5-flash'),
+  try {
+    const google = createGoogleGenerativeAI({ apiKey });
+    const { text } = await generateText({
+      model: google("gemini-2.5-flash"),
       system: getSystemPrompt(context),
-      messages: convertedMessages,
+      messages: messages.map((m) => ({ role: m.role, content: m.content })),
       maxOutputTokens: 800,
     });
-
-    return result.toTextStreamResponse();
-
-  } catch (error) {
-    console.error('❌ AI Node Failure (Streaming):', error);
-    return NextResponse.json(
-      { error: "The assistant is unavailable right now. Please try again in a minute." },
-      { status: 500 }
-    );
+    const answer = text.trim();
+    if (!answer) throw new Error("empty answer");
+    return NextResponse.json({ text: answer, pages, ai: true });
+  } catch (e) {
+    console.error("Assistant model failed, answering with search results only:", e instanceof Error ? e.message : e);
+    return NextResponse.json({ text: fallbackAnswer(pages), pages: pages.length ? pages : FALLBACK_PAGES, ai: false });
   }
 }

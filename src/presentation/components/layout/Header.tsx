@@ -2,17 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Shield, Menu, X, Terminal } from "lucide-react";
+import { Shield, Menu, X, Terminal, Bot } from "lucide-react";
 import { useState, useEffect } from "react";
 import { cn } from "@/infrastructure/security/headers";
-import GlobalSearch from "@/presentation/components/features/GlobalSearch";
+import { openAssistant } from "@/presentation/components/features/assistantEvents";
 
 const navItems = [
   { name: "Projects", href: "/projects" },
   { name: "Research", href: "/research" },
-  { name: "About", href: "/about" },
   { name: "Blog", href: "/blog" },
   { name: "Resume", href: "/resume" },
+  // About sits next to Contact: the usual place, and the natural path from "who is this?" to "get in touch".
+  { name: "About", href: "/about" },
   { name: "Contact", href: "/contact" },
 ];
 
@@ -53,13 +54,12 @@ export default function Header() {
             <Shield className="h-5 w-5" />
           </div>
           <span className="whitespace-nowrap text-lg font-bold tracking-tight text-white">
-            Aime Serge<span className="hidden sm:inline lg:hidden xl:inline text-slate-400 font-normal"> UKOBIZABA</span>
+            Aime Serge<span className="hidden sm:inline text-slate-400 font-normal"> UKOBIZABA</span>
           </span>
         </Link>
 
         {/* Desktop Nav */}
-        <nav aria-label="Main Navigation" className="hidden lg:flex items-center gap-5 xl:gap-6">
-          <GlobalSearch className="w-[220px] xl:w-[300px]" />
+        <nav aria-label="Main Navigation" className="hidden lg:flex items-center gap-6 xl:gap-8">
           {navItems.map((item) => (
             <Link
               key={item.href}
@@ -112,14 +112,18 @@ export default function Header() {
           aria-label="Mobile Navigation"
           className="relative z-40 lg:hidden animate-in duration-300 border-b border-slate-800 bg-slate-950/95 backdrop-blur-md px-6 py-4 space-y-3"
         >
-          {/* Search on mobile */}
-          <div className="mb-4">
-            <GlobalSearch
-              onNavigate={() => setIsMenuOpen(false)}
-              className="w-full"
-              placeholder="Search..."
-            />
-          </div>
+          {/* Search is the AI assistant: it answers and links to the matching pages. */}
+          <button
+            type="button"
+            onClick={() => { setIsMenuOpen(false); openAssistant(); }}
+            className="mb-4 flex w-full items-center gap-3 rounded-xl border border-cyan-500/30 bg-cyan-600/10 px-4 py-3 text-left text-sm font-medium text-cyan-300 transition hover:bg-cyan-600/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
+          >
+            <Bot className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>
+              Ask or search with AI
+              <span className="block text-xs font-normal text-slate-400">Projects, research, writing and how to get in touch</span>
+            </span>
+          </button>
 
           {/* Navigation items */}
           <div className="space-y-2 border-t border-slate-800/50 pt-4">

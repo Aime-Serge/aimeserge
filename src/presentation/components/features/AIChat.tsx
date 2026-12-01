@@ -1,14 +1,19 @@
 "use client";
 
-import { Bot, X, Send, Mic, MicOff, Volume2, VolumeX, History, Home, Trash2 } from 'lucide-react';
+import { Bot, X, Send, Mic, MicOff, Volume2, VolumeX, History, Home, Trash2, ArrowRight } from 'lucide-react';
+import Link from 'next/link';
+import { OPEN_ASSISTANT_EVENT } from './assistantEvents';
 import { type FormEvent, useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { cn } from '@/infrastructure/security/headers';
 import { useRouter } from 'next/navigation';
 
+type PageLink = { title: string; href: string; type: string; snippet: string };
+const PAGE_TYPE_LABEL: Record<string, string> = { project: "Project", research: "Research", blog: "Article", page: "Page" };
+
 const SUGGESTIONS = [
+  "Find his health projects",
   "What is Aime building right now?",
   "What problems does his research solve?",
-  "Is Aime open to work or partnerships?",
   "How do I get in touch?"
 ];
 
@@ -122,7 +127,7 @@ function VoiceVisualizer({ isActive, isProcessing }: { isActive: boolean; isProc
 
 interface ConversationWindow {
   id: string;
-  messages: any[];
+  messages: Array<{ role: string; content: string }>;
   title: string;
   timestamp: number;
 }
@@ -147,12 +152,14 @@ export default function AIChat({ defaultOpen = false }: { defaultOpen?: boolean 
     setSpeechSupported(Boolean(w.SpeechRecognition || w.webkitSpeechRecognition));
   }, []);
   const chatRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // Chat state management
   const [messages, setMessages] = useState<Array<{ 
     id?: string; 
     role: string; 
     content: string;
+    pages?: PageLink[];
     toolInvocations?: Array<{ toolCallId: string; toolName: string; state: string }>;
   }>>([]);
   const [input, setInput] = useState('');
@@ -194,30 +201,25 @@ export default function AIChat({ defaultOpen = false }: { defaultOpen?: boolean 
         })
       });
       
-      if (!response.ok) throw new Error('Failed to get response');
-      
-      // Handle streaming response
-      const reader = response.body?.getReader();
-      if (reader) {
-        let assistantContent = '';
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          assistantContent += new TextDecoder().decode(value);
-        }
-        
-        if (assistantContent) {
-          const assistantMessage = { 
-            id: `msg-${Date.now() + 1}`, 
-            role: 'assistant', 
-            content: assistantContent 
-          };
-          setMessages([...newMessages, assistantMessage]);
-          handleAssistantMessage(assistantContent);
-        }
-      }
+      const data = await response.json().catch(() => null) as { text?: string; pages?: PageLink[]; error?: string } | null;
+      const reply = response.ok && data?.text
+        ? data.text
+        : data?.error || "Sorry, I couldn't answer just now. Please try again, or use the contact page.";
+      const assistantMessage = {
+        id: `msg-${Date.now() + 1}`,
+        role: 'assistant',
+        content: reply,
+        pages: response.ok ? data?.pages ?? [] : [],
+      };
+      setMessages([...newMessages, assistantMessage]);
+      if (response.ok) handleAssistantMessage(reply);
     } catch (err) {
       console.error("Chat error:", err);
+      setMessages([...newMessages, {
+        id: `msg-${Date.now() + 1}`,
+        role: 'assistant',
+        content: "I couldn't reach the server. Check your connection and try again.",
+      }]);
     } finally {
       setIsLoading(false);
     }
@@ -268,6 +270,17 @@ export default function AIChat({ defaultOpen = false }: { defaultOpen?: boolean 
     osc.start();
     osc.stop(ctx.currentTime + 0.2);
   };
+
+  // Open from the header, the phone menu or the keyboard shortcut.
+  useEffect(() => {
+    const open = () => setIsOpen(true);
+    window.addEventListener(OPEN_ASSISTANT_EVENT, open);
+    return () => window.removeEventListener(OPEN_ASSISTANT_EVENT, open);
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) setTimeout(() => inputRef.current?.focus(), 150);
+  }, [isOpen]);
 
   // Fix hydration mismatch
   useEffect(() => {
@@ -385,7 +398,7 @@ export default function AIChat({ defaultOpen = false }: { defaultOpen?: boolean 
         <>
           <button
             onClick={() => setIsOpen(true)}
-            aria-label="Ask my AI assistant about my work"
+            aria-label="Ask or search with the AI assistant"
             className={cn(
               "fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-cyan-600 text-white shadow-lg transition-all duration-300 hover:bg-cyan-500 hover:shadow-[0_0_20px_rgba(8,145,178,0.5)] focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:ring-offset-2 focus:ring-offset-slate-950",
               isOpen ? "scale-0 opacity-0 pointer-events-none" : "scale-100 opacity-100"
@@ -409,8 +422,8 @@ export default function AIChat({ defaultOpen = false }: { defaultOpen?: boolean 
                   <Bot className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-white">Ask about my work</h3>
-                  <p className="text-[11px] text-slate-500">AI assistant · answers from my portfolio</p>
+                  <h3 className="text-sm font-semibold text-white">Ask or search</h3>
+                  <p className="text-[11px] text-slate-500">AI assistant · searches projects, research and writing</p>
                 </div>
               </div>
               <div className="flex items-center gap-1">
@@ -430,6 +443,7 @@ export default function AIChat({ defaultOpen = false }: { defaultOpen?: boolean 
                 </button>
                 <button
                   onClick={() => setIsOpen(false)}
+                  aria-label="Close the assistant"
                   className="rounded-full p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white"
                 >
                   <X className="h-4 w-4" />
@@ -441,7 +455,7 @@ export default function AIChat({ defaultOpen = false }: { defaultOpen?: boolean 
               {messages.length === 0 && (
                 <div className="flex h-full flex-col items-center justify-center text-center text-slate-500">
                   <Bot className="mb-3 h-10 w-10 opacity-30" />
-                  <p className="text-sm mb-6">I answer from Aime&apos;s own portfolio.<br/>What would you like to know?</p>
+                  <p className="text-sm mb-6">Ask a question or search the site.<br/>I answer from Aime&apos;s own work and link you to the pages.</p>
                   <div className="grid grid-cols-1 gap-2 w-full max-w-[280px]">
                     {SUGGESTIONS.map((s) => (
                       <button
@@ -459,19 +473,42 @@ export default function AIChat({ defaultOpen = false }: { defaultOpen?: boolean 
                 <div
                   key={m.id}
                   className={cn(
-                    "mb-4 flex w-full max-w-[85%] animate-in fade-in slide-in-from-bottom-2",
+                    "mb-4 flex w-full animate-in fade-in slide-in-from-bottom-2",
+                    // Answers with page links use the full width so the links fit.
+                    m.pages?.length ? "max-w-full" : "max-w-[85%]",
                     m.role === 'user' ? "ml-auto justify-end" : "mr-auto justify-start"
                   )}
                 >
                   <div
                     className={cn(
-                      "rounded-2xl px-4 py-2.5 text-sm shadow-sm",
+                      "min-w-0 rounded-2xl px-4 py-2.5 text-sm shadow-sm",
+                      m.pages?.length && "w-full",
                       m.role === 'user'
                         ? "bg-cyan-600 text-white rounded-br-sm"
                         : "bg-slate-800 text-slate-200 rounded-bl-sm border border-slate-700"
                     )}
                   >
-                    {m.content}
+                    <span className="whitespace-pre-wrap">{m.content}</span>
+                    {m.role === 'assistant' && m.pages && m.pages.length > 0 && (
+                      <ul className="mt-3 space-y-1.5 border-t border-slate-700 pt-3" aria-label="Pages that match">
+                        {m.pages.map((p) => (
+                          <li key={p.href}>
+                            <Link
+                              href={p.href}
+                              onClick={() => setIsOpen(false)}
+                              className="group flex items-start gap-2 rounded-lg bg-slate-900/60 px-3 py-2 transition hover:bg-slate-900"
+                            >
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-[10px] uppercase tracking-wider text-cyan-500">{PAGE_TYPE_LABEL[p.type] ?? "Page"}</span>
+                                <span className="block truncate font-medium text-white group-hover:text-cyan-300">{p.title}</span>
+                                {p.snippet && <span className="line-clamp-2 text-xs text-slate-400">{p.snippet}</span>}
+                              </span>
+                              <ArrowRight className="mt-4 h-3.5 w-3.5 shrink-0 text-slate-500 group-hover:text-cyan-400" aria-hidden="true" />
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     {m.toolInvocations?.map((tool) => (
                       <div key={tool.toolCallId} className="mt-2 border-t border-slate-700 pt-2 text-xs text-cyan-400">
                         {tool.state === 'result' ? "Found it" : "Looking that up…"}
@@ -518,9 +555,11 @@ export default function AIChat({ defaultOpen = false }: { defaultOpen?: boolean 
                 )}
                 <div className="relative flex-1 flex items-center">
                   <input
+                    ref={inputRef}
+                    aria-label="Ask a question or search the site"
                     value={input}
                     onChange={handleInputChange}
-                    placeholder={isListening ? "Listening…" : "Ask a question…"}
+                    placeholder={isListening ? "Listening…" : "Ask or search, e.g. health projects"}
                     className="w-full rounded-full border border-slate-700 bg-slate-800 py-2.5 pl-4 pr-12 text-sm text-white placeholder-slate-400 outline-none focus:border-cyan-500"
                     disabled={isLoading}
                   />
@@ -531,6 +570,7 @@ export default function AIChat({ defaultOpen = false }: { defaultOpen?: boolean 
                   )}
                   <button
                     type="submit"
+                    aria-label="Send"
                     disabled={isLoading || !input?.trim()}
                     className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-cyan-600 text-white hover:bg-cyan-500 transition disabled:opacity-50"
                   >
