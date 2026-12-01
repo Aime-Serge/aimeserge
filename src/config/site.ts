@@ -6,9 +6,9 @@
 export const SITE = {
   name: "Aime Serge Ukobizaba",
   shortName: "Aime Serge",
-  headline: "Software Engineer · Cybersecurity · Agentic AI · Founder, INEZA AI",
+  headline: "Founder · Product Manager · Software Engineer",
   description:
-    "Software engineer, innovator and researcher in Kigali, Rwanda. I study the risks facing communities, people and organisations, then build safe, practical technology that reduces them.",
+    "Founder, product manager, software engineer and researcher in Kigali, Rwanda. I study the risks facing communities, people and organisations, then lead and build safe, practical products that reduce them.",
   url: (process.env.NEXT_PUBLIC_SITE_URL || "https://aimeserge.vercel.app").replace(/\/$/, ""),
   email: "aimeserge51260@gmail.com",
   location: "Kigali, Rwanda",
