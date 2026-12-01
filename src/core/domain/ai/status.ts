@@ -13,7 +13,7 @@ export type AIStatus =
   | "quota_exceeded" // the key's free or paid quota is used up for now
   | "unavailable";   // Google couldn't be reached or returned an error
 
-import { forgetGeminiModel, resolveGeminiModel } from "./model";
+import { forgetGeminiModel, resolveGeminiModels } from "./model";
 
 const TTL_MS = 10 * 60_000;
 type Result = { status: AIStatus; detail?: string; model?: string };
@@ -31,9 +31,33 @@ export async function getAIStatus(): Promise<Result> {
 
   // GEMINI_BASE_URL is only for local testing against a stand-in server; leave it unset.
   const base = (process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta").replace(/\/$/, "");
-  let status: AIStatus;
+  // Same order as the assistant: the best model, then backups if it is busy or retired.
+  const models = await resolveGeminiModels(apiKey);
+  let first: Result | null = null;
+  let status: AIStatus = "unavailable";
   let detail: string | undefined;
-  const model = await resolveGeminiModel(apiKey);
+  let model = models[0];
+  for (const candidate of models) {
+    const check = await checkModel(base, candidate, apiKey);
+    if (check.status === "connected") {
+      status = "connected"; model = candidate;
+      // Say when a backup is answering because the first choice is busy.
+      detail = first ? `${first.model} busy (${first.detail}); using ${candidate}` : undefined;
+      break;
+    }
+    first ??= { ...check, model: candidate };
+    // Only "busy" or "retired" is worth trying another model for; a bad key fails for all.
+    if (check.status !== "unavailable") break;
+  }
+  if (status !== "connected" && first) ({ status, detail, model } = first as Required<Result>);
+
+  const result = { status, detail, model };
+  cached = { at: Date.now(), result };
+  return result;
+}
+
+/** Send one model a one-word test request. */
+async function checkModel(base: string, model: string, apiKey: string): Promise<Result> {
   try {
     const res = await fetch(`${base}/models/${model}:generateContent`, {
       method: "POST",
@@ -45,29 +69,23 @@ export async function getAIStatus(): Promise<Result> {
       signal: AbortSignal.timeout(8000),
       cache: "no-store",
     });
-    if (res.ok) status = "connected";
-    else {
-      const raw = await res.text().catch(() => "");
-      let reason = "";
-      try {
-        const err = (JSON.parse(raw) as { error?: { status?: string; message?: string } }).error;
-        reason = [err?.status, err?.message?.split(/\.\s|\n/)[0]].filter(Boolean).join(": ");
-      } catch { /* not JSON */ }
-      detail = `${res.status}${reason ? ` ${reason}` : ""}`.replaceAll(apiKey, "[key]").slice(0, 160);
-      const text = raw.toUpperCase();
-      // The chosen model has been retired: pick again next time.
-      if (res.status === 404) forgetGeminiModel();
-      if (res.status === 429 || text.includes("RESOURCE_EXHAUSTED")) status = "quota_exceeded";
-      else if (text.includes("API_KEY_INVALID") || text.includes("API KEY NOT VALID") || res.status === 401) status = "key_rejected";
-      else if (res.status === 403 || text.includes("PERMISSION_DENIED") || text.includes("SERVICE_DISABLED")) status = "no_access";
-      else if (res.status === 400 && text.includes("API KEY")) status = "key_rejected";
-      else status = "unavailable";
-    }
+    if (res.ok) return { status: "connected" };
+    const raw = await res.text().catch(() => "");
+    let reason = "";
+    try {
+      const err = (JSON.parse(raw) as { error?: { status?: string; message?: string } }).error;
+      reason = [err?.status, err?.message?.split(/\.\s|\n/)[0]].filter(Boolean).join(": ");
+    } catch { /* not JSON */ }
+    const detail = `${res.status}${reason ? ` ${reason}` : ""}`.replaceAll(apiKey, "[key]").slice(0, 160);
+    const text = raw.toUpperCase();
+    // The chosen model has been retired: pick again next time.
+    if (res.status === 404) forgetGeminiModel();
+    if (res.status === 429 || text.includes("RESOURCE_EXHAUSTED")) return { status: "quota_exceeded", detail };
+    if (text.includes("API_KEY_INVALID") || text.includes("API KEY NOT VALID") || res.status === 401) return { status: "key_rejected", detail };
+    if (res.status === 403 || text.includes("PERMISSION_DENIED") || text.includes("SERVICE_DISABLED")) return { status: "no_access", detail };
+    if (res.status === 400 && text.includes("API KEY")) return { status: "key_rejected", detail };
+    return { status: "unavailable", detail };
   } catch (e) {
-    status = "unavailable";
-    detail = e instanceof Error && e.name === "TimeoutError" ? "timed out after 8 s" : "network error";
+    return { status: "unavailable", detail: e instanceof Error && e.name === "TimeoutError" ? "timed out after 8 s" : "network error" };
   }
-  const result = { status, detail, model };
-  cached = { at: Date.now(), result };
-  return result;
 }
