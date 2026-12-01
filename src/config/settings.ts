@@ -54,12 +54,12 @@ export const SETTINGS_DEFAULT: SiteSettings = {
     projects: {
       title: "Projects",
       intro: "Ventures I've founded, products I've built and problems I've studied. Each story explains the problem, who it helps, what I did and the result.",
-      seoDescription: "Ventures, products and research by Aime Serge UKOBIZABA, including INEZA AI (health) and DukaAI (small business). Each page explains the problem, who it helps, what was built and the result.",
+      seoDescription: "Ventures, products and research by Aime Serge UKOBIZABA, including INEZA AI (health) and DukaAI (business). Each page explains the problem, who it helps, what was built and the result.",
     },
     research: {
       title: "Research for impact",
       intro: "I study the risks that affect communities, individuals and organisations, measure how big they are, and look for practical ways to reduce them. Each paper starts with a short summary anyone can read.",
-      seoDescription: "Research for impact by Aime Serge UKOBIZABA: studies of the risks facing communities, people and organisations in climate, health, small business, transport and digital safety, with plain-language summaries.",
+      seoDescription: "Research for impact by Aime Serge UKOBIZABA: studies of the risks facing communities, people and organisations in climate, health, business, transport and digital safety, with plain-language summaries.",
     },
     blog: {
       title: "Blog",
@@ -88,7 +88,7 @@ export const SETTINGS_DEFAULT: SiteSettings = {
     focus: [
       { title: "Climate risk for communities", body: "How rising heat and less predictable rain affect farming and water in East Africa, using 26 years of public data." },
       { title: "Health access", body: "Where clinics lose time and information, and how one connected system with an assistant can help care teams (INEZA AI)." },
-      { title: "Small business and finance", body: "How small shops keep records, and how clearer records can lower costs and make lending safer (DukaAI)." },
+      { title: "Business and finance", body: "How shops keep records, and how clearer records can lower costs and make lending safer (DukaAI)." },
       { title: "Digital safety and trustworthy AI", body: "How people and organisations get attacked online, and how to build systems and AI assistants that are safe and accurate by default." },
     ],
   },

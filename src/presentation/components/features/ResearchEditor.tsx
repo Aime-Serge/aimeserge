@@ -266,7 +266,7 @@ export default function ResearchEditor({ initialData, onClose }: ResearchEditorP
                 <label className="text-sm font-medium text-slate-300 ml-1">Category</label>
                 <input list="research-category-suggestions" maxLength={60} value={formData.category} onChange={e => setFormData({...formData, category: e.target.value})} placeholder="e.g. Climate" className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:border-emerald-500 outline-none" />
                 <datalist id="research-category-suggestions">
-                  {["Climate", "Health", "Small business", "Security", "AI", "Cloud", "Engineering"].map((c) => <option key={c} value={c} />)}
+                  {["Climate", "Health", "Business", "Security", "AI", "Cloud", "Engineering"].map((c) => <option key={c} value={c} />)}
                 </datalist>
               </div>
               <div className="space-y-2">

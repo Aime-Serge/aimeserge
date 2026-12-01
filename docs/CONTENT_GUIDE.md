@@ -8,8 +8,8 @@ How we write for this site. Use it for every page, project case study, blog post
 
 Three pillars, in this order, on every page that introduces Aime:
 
-1. **Innovator and founder.** Starts things: INEZA AI (health, founder), DukaAI (small business, co-founder), ALX Ventures Rwanda Ambassador.
-2. **Research for impact.** Studies a risk before building: who is affected, how big it is, why. Climate (communities), health access (clinics and patients), small-business records (shops and lenders), digital safety (people and organisations).
+1. **Innovator and founder.** Starts things: INEZA AI (health, founder), DukaAI (business, co-founder), ALX Ventures Rwanda Ambassador.
+2. **Research for impact.** Studies a risk before building: who is affected, how big it is, why. Climate (communities), health access (clinics and patients), business records (shops and lenders), digital safety (people and organisations).
 3. **Builds it safe and smart.** Software engineering, security and AI are *how* the impact happens, not the headline.
 
 Always frame work as **risk → who it affects → what I did → what changed**. Name the audience: communities, individuals, or organisations.
