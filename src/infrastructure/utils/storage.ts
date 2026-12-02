@@ -21,6 +21,8 @@ export function getAssetUrl(path: string | null | undefined, options?: ImageOpti
   
   // If it's already a full URL, return it
   if (path.startsWith("http")) return path;
+  // Files shipped with the site itself (public/docs, public/uploads) are served from the site.
+  if (/^\/(docs|uploads)\//.test(path)) return path;
 
   const cleanPath = path.replace(/^\//, '');
   

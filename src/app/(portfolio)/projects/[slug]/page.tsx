@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { getProjectBySlug, getProjects } from "@/core/domain/portfolio/queries";
+import { getResearch } from "@/core/domain/research/queries";
 import { SITE, jsonLd } from "@/config/site";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ExternalLink, FileText, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, ExternalLink, FileText, CheckCircle2, BookOpen } from "lucide-react";
 import Image from "next/image";
 import { isAllowedIframeSrc } from '@/infrastructure/security/sanitizer';
 
@@ -49,6 +50,16 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
   if (!project) {
     notFound();
   }
+
+  // Research written about this project (tagged with its name), e.g. a product teardown.
+  // Button label: the paper's title without the project's name ("SokoTrust Product Teardown" → "Product Teardown").
+  const projectName = project.title.toLowerCase();
+  const related = (await getResearch().catch(() => []))
+    .filter((r) => r.slug && r.tags.some((t) => t.toLowerCase() === projectName || t.toLowerCase() === project.slug))
+    .map((r) => {
+      const rest = r.title.toLowerCase().startsWith(projectName) ? r.title.slice(project.title.length).replace(/^[\s:–-]+/, "") : "";
+      return { href: `/research/${r.slug}`, label: rest || r.title };
+    });
 
   const projectLd = {
     "@context": "https://schema.org",
@@ -235,6 +246,16 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
                 </a>
               )}
+              {related.filter((r) => r.href !== project.url).map((r) => (
+                <Link
+                  key={r.href}
+                  href={r.href}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm font-bold text-emerald-300 transition hover:bg-emerald-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                >
+                  {r.label}
+                  <BookOpen className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              ))}
               {project.pdfUrl && (
                 <a
                   href={project.pdfUrl}

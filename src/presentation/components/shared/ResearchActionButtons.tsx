@@ -10,10 +10,12 @@ interface ResearchActionButtonsProps {
   pdfUrl: string;
   initialDownloads: number;
   slug?: string;
+  /** Label for the PDF link, e.g. "Read the full teardown". */
+  pdfLabel?: string;
 }
 
 /** Read the summary, open or download the PDF, or (no PDF yet) ask for the manuscript. */
-export default function ResearchActionButtons({ id, pdfUrl, initialDownloads, slug }: ResearchActionButtonsProps) {
+export default function ResearchActionButtons({ id, pdfUrl, initialDownloads, slug, pdfLabel = "Read the full paper" }: ResearchActionButtonsProps) {
   const [downloads, setDownloads] = useState(initialDownloads);
   const hasPdf = Boolean(pdfUrl && pdfUrl.trim());
 
@@ -43,7 +45,7 @@ export default function ResearchActionButtons({ id, pdfUrl, initialDownloads, sl
             className="flex items-center gap-2 rounded-xl bg-slate-800 px-5 py-3 text-sm font-bold text-white transition hover:bg-slate-700"
           >
             <FileText className="h-4 w-4" aria-hidden="true" />
-            Read the full paper
+            {pdfLabel}
           </a>
           <a
             href={pdfUrl}

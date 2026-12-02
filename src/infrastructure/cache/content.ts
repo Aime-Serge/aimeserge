@@ -13,7 +13,7 @@ type Effect = { tags: string[]; paths: Array<[string, ("page" | "layout")?]> };
 
 const EFFECTS: Record<string, Effect> = {
   projects: { tags: ["projects"], paths: [["/projects"], ["/projects/[slug]", "page"], ["/"], ["/about"], ["/terminal"]] },
-  research: { tags: ["research"], paths: [["/research"], ["/research/[slug]", "page"], ["/terminal"]] },
+  research: { tags: ["research"], paths: [["/research"], ["/research/[slug]", "page"], ["/projects/[slug]", "page"], ["/terminal"]] }, // projects link to research about them
   certificates: { tags: ["certificates"], paths: [["/resume"], ["/terminal"]] },
   experiences: { tags: ["experiences"], paths: [["/resume"], ["/"], ["/terminal"]] },
   educations: { tags: ["educations"], paths: [["/resume"], ["/terminal"]] },
