@@ -76,17 +76,17 @@ export const fallbackResearch: ResearchPaper[] = [
     title: "SokoTrust Product Teardown",
     abstract:
       "A product teardown of SokoTrust, the clickable prototype built by my team, Hallelujah Stars, for the FSP 2.0 Product Management program by FadaQa. SokoTrust lets bean cooperatives in Rwanda sell graded harvest to buyers in Kigali from any phone, with a 20% Mobile Money (MoMo) deposit that holds the deal until delivery. Using it as both the seller and the buyer showed that the deposit makes the deal safer for both sides, but buyers still have to believe a grade they can't see. The next thing to build is proof of grade: a photo and a short checklist on every lot.",
-    pdfUrl: "/docs/sokotrust-product-teardown.pdf",
+    pdfUrl: "",
     tags: ["product management", "product teardown", "case study", "agritech", "marketplace", "USSD", "mobile money", "Rwanda", "SokoTrust", "Hallelujah Stars", "FSP 2.0"],
     views: 0,
     downloads: 0,
     createdAt: "2026-11-27",
     authors: [{ name: "Aime Serge UKOBIZABA", affiliation: "Hallelujah Stars (Group I) · FSP 2.0 Product Management, FadaQa" }],
     publicationDate: "2026-11-27",
-    category: "Product management · Case study",
+    category: "Product management · Product teardown",
     language: "en",
     citations: 0,
-    status: "case_study",
+    status: "published",
     assets: [],
     content: [
       {
