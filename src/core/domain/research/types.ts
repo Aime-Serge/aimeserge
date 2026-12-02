@@ -43,13 +43,15 @@ export interface ResearchPaper {
   status?: ResearchStatus;
 }
 
-export type ResearchStatus = "in_progress" | "under_review" | "preprint" | "published";
+/** case_study: a product or practice case study (e.g. a product teardown), not peer-reviewed research. */
+export type ResearchStatus = "in_progress" | "under_review" | "preprint" | "published" | "case_study";
 
 export const RESEARCH_STATUS_LABEL: Record<ResearchStatus, string> = {
   in_progress: "In progress, not yet peer reviewed",
   under_review: "Under peer review",
   preprint: "Preprint, not yet peer reviewed",
   published: "Published",
+  case_study: "Product case study",
 };
 
 export { fallbackResearch } from "./fallbackResearch";

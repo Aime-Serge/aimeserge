@@ -43,6 +43,8 @@ export default async function ResearchDetailPage({ params }: Props) {
 
   if (!paper) notFound();
   const isPublished = !paper.status || paper.status === "published";
+  // A case study is finished work, just not peer-reviewed research.
+  const isFinished = isPublished || paper.status === "case_study";
 
   const paperLd = {
     "@context": "https://schema.org",
@@ -52,9 +54,9 @@ export default async function ResearchDetailPage({ params }: Props) {
     abstract: paper.abstract,
     url: `${SITE.url}/research/${paper.slug}`,
     author: paper.authors.map((a) => ({ "@type": "Person", name: a.name, affiliation: a.affiliation || undefined })),
-    datePublished: isPublished ? paper.publicationDate : undefined,
+    datePublished: isFinished ? paper.publicationDate : undefined,
     dateModified: paper.publicationDate,
-    creativeWorkStatus: isPublished ? "Published" : "Draft",
+    creativeWorkStatus: isFinished ? "Published" : "Draft",
     keywords: paper.tags.join(", "),
     inLanguage: paper.language,
     identifier: paper.doi ? `https://doi.org/${paper.doi}` : undefined,
@@ -84,7 +86,7 @@ export default async function ResearchDetailPage({ params }: Props) {
                   </div>
                   <div className="inline-flex items-center gap-2 text-[10px] font-mono text-slate-500">
                     <Calendar className="h-3 w-3" aria-hidden="true" />
-                    {isPublished ? "Published" : "Last updated"} {paper.publicationDate}
+                    {isFinished ? "Published" : "Last updated"} {paper.publicationDate}
                   </div>
                   {paper.doi && (
                     <div className="inline-flex items-center gap-2 text-[10px] font-mono text-emerald-500/60">
@@ -191,15 +193,16 @@ export default async function ResearchDetailPage({ params }: Props) {
             {/* Artifact Access */}
             <div className="flex items-center justify-between p-8 rounded-2xl border border-emerald-500/20 bg-emerald-500/5">
               <div className="space-y-1">
-                <p className="text-white font-bold">{paper.pdfUrl ? "Read the full paper" : "Want the full manuscript?"}</p>
+                <p className="text-white font-bold">{paper.status === "case_study" ? (paper.pdfUrl ? "Read the full case study" : "Want the full case study?") : paper.pdfUrl ? "Read the full paper" : "Want the full manuscript?"}</p>
                 <p className="text-xs text-slate-500">{paper.pdfUrl
-                  ? "Download the PDF, with the data sources and method."
+                  ? (paper.status === "case_study" ? "The original slides as a PDF, with every source." : "Download the PDF, with the data sources and method.")
                   : "It isn't public yet. Ask me for a copy, or get in touch to collaborate on the next phase."}</p>
               </div>
               <ResearchActionButtons 
                 id={paper.id} 
                 pdfUrl={paper.pdfUrl} 
                 initialDownloads={paper.downloads} 
+                pdfLabel={paper.status === "case_study" ? "Open the PDF" : undefined}
               />
             </div>
           </main>

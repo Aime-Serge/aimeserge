@@ -3,7 +3,7 @@
 ALTER TABLE public.research ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'published';
 ALTER TABLE public.research DROP CONSTRAINT IF EXISTS research_status_check;
 ALTER TABLE public.research ADD CONSTRAINT research_status_check
-  CHECK (status IN ('in_progress', 'under_review', 'preprint', 'published'));
+  CHECK (status IN ('in_progress', 'under_review', 'preprint', 'published', 'case_study'));
 -- A paper without a PDF (e.g. a draft) is allowed.
 ALTER TABLE public.research ALTER COLUMN pdf_url DROP NOT NULL;
 
