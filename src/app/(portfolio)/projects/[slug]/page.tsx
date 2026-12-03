@@ -51,14 +51,25 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
     notFound();
   }
 
-  // Research written about this project (tagged with its name), e.g. a product teardown.
-  // Button label: the paper's title without the project's name ("SokoTrust Product Teardown" → "Product Teardown").
+  // Research about this project: tagged with its name, or citing its link (e.g. the
+  // paper whose code is the project's repository). Button label: the paper's title without
+  // the project's name ("SokoTrust Product Teardown" → "Product Teardown").
   const projectName = project.title.toLowerCase();
+  const projectUrl = project.url?.startsWith("http") ? project.url.replace(/\/$/, "") : "";
+  const citesProject = (text: string) => {
+    if (!projectUrl) return false;
+    const at = text.indexOf(projectUrl);
+    // The whole link, not the start of a longer one (github.com/user vs github.com/user/repo).
+    return at >= 0 && !/[\w/.-]/.test(text.charAt(at + projectUrl.length).replace(/^\.$/, ""));
+  };
   const related = (await getResearch().catch(() => []))
-    .filter((r) => r.slug && r.tags.some((t) => t.toLowerCase() === projectName || t.toLowerCase() === project.slug))
+    .filter((r) => r.slug && (
+      r.tags.some((t) => t.toLowerCase() === projectName || t.toLowerCase() === project.slug) ||
+      r.content.some((c) => citesProject(c.content))
+    ))
     .map((r) => {
       const rest = r.title.toLowerCase().startsWith(projectName) ? r.title.slice(project.title.length).replace(/^[\s:–-]+/, "") : "";
-      return { href: `/research/${r.slug}`, label: rest || r.title };
+      return { href: `/research/${r.slug}`, label: rest || "Read the research paper" };
     });
 
   const projectLd = {
