@@ -18,7 +18,7 @@ export const fallbackResearch: ResearchPaper[] = [
     views: 0,
     downloads: 0,
     createdAt: "2026-11-16",
-    authors: [{ name: "Aime Serge UKOBIZABA" }],
+    authors: [{ name: "Aime Serge UKOBIZABA", affiliation: "Independent Researcher, Kigali, Rwanda; Founder, E-Vuzi Care" }],
     publicationDate: "2026-11-16",
     category: "Health · Scoping review",
     language: "en",
@@ -66,7 +66,7 @@ export const fallbackResearch: ResearchPaper[] = [
         order: 6,
         title: "Limits and status",
         content:
-          "This is a draft manuscript, not yet peer reviewed.\n\nIt was a rapid review: one reviewer, searches through a general web search tool rather than each database directly, and no protocol registered in advance. Some findings rest on abstracts, Kinyarwanda and French grey literature wasn't searched, and several key studies come from Kigali or a few districts.\n\nAbsence of evidence is not evidence of absence: counter-referral data may exist in unpublished reports. The review declares a potential conflict of interest, because it was conceived alongside work on a referral-continuity initiative.\n\nNext: re-run the search in the main databases, add a second reviewer and register a protocol before submitting to a journal.",
+          "This is a draft manuscript, not yet peer reviewed. Its references were last checked against publisher and PubMed records on 3 December 2026.\n\nIt was a rapid review: one reviewer, searches through a general web search tool rather than each database directly, and no protocol registered in advance. Some findings rest on abstracts, Kinyarwanda and French grey literature wasn't searched, and several key studies come from Kigali or a few districts.\n\nAbsence of evidence is not evidence of absence: counter-referral data may exist in unpublished reports.\n\nConflict of interest: the author is the founder of E-Vuzi Care, an early-stage initiative exploring referral-continuity support for Rwanda's community health system. At the time of writing it had no products deployed, no community or facility operations and no revenue, and it did not fund this review. The review received no specific grant from any funder.\n\nNext: re-run the search in the main databases, add a second reviewer and register a protocol before submitting to a journal.",
       },
     ],
   },
