@@ -1,0 +1,50 @@
+<svg viewBox="0 0 400 225" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background gradient -->
+  <defs>
+    <linearGradient id="taskPlatformGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0f766e;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#1e3a8a;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+
+  <!-- Main background -->
+  <rect width="400" height="225" fill="url(#taskPlatformGrad)"/>
+
+  <!-- App window frame -->
+  <rect x="30" y="25" width="340" height="155" fill="none" stroke="#ffffff" stroke-width="2" rx="4" opacity="0.9"/>
+  <rect x="30" y="25" width="340" height="20" fill="#ffffff" opacity="0.1" rx="4"/>
+  <circle cx="42" cy="35" r="2.5" fill="#ffffff" opacity="0.5"/>
+  <circle cx="51" cy="35" r="2.5" fill="#ffffff" opacity="0.5"/>
+  <circle cx="60" cy="35" r="2.5" fill="#ffffff" opacity="0.5"/>
+
+  <!-- Task board: three columns -->
+  <g>
+    <rect x="42" y="54" width="92" height="116" fill="#ffffff" opacity="0.08" rx="3"/>
+    <rect x="48" y="60" width="40" height="5" fill="#ffffff" opacity="0.5" rx="1"/>
+    <rect x="48" y="72" width="80" height="22" fill="#ffffff" fill-opacity="0.15" rx="2"/>
+    <rect x="48" y="99" width="80" height="22" fill="#ffffff" fill-opacity="0.15" rx="2"/>
+    <rect x="48" y="126" width="80" height="22" fill="#ffffff" fill-opacity="0.15" rx="2"/>
+
+    <rect x="142" y="54" width="92" height="116" fill="#ffffff" opacity="0.08" rx="3"/>
+    <rect x="148" y="60" width="50" height="5" fill="#fbbf24" opacity="0.7" rx="1"/>
+    <rect x="148" y="72" width="80" height="22" fill="#fbbf24" fill-opacity="0.2" rx="2" stroke="#fbbf24" stroke-opacity="0.4"/>
+    <rect x="148" y="99" width="80" height="22" fill="#fbbf24" fill-opacity="0.2" rx="2" stroke="#fbbf24" stroke-opacity="0.4"/>
+
+    <rect x="242" y="54" width="118" height="116" fill="#ffffff" opacity="0.08" rx="3"/>
+    <rect x="248" y="60" width="36" height="5" fill="#10b981" opacity="0.8" rx="1"/>
+    <rect x="248" y="72" width="106" height="22" fill="#10b981" fill-opacity="0.2" rx="2" stroke="#10b981" stroke-opacity="0.4"/>
+  </g>
+
+  <!-- AI suggestion card, awaiting confirmation -->
+  <g>
+    <rect x="248" y="104" width="106" height="58" fill="#1e1b4b" fill-opacity="0.55" rx="3" stroke="#a78bfa" stroke-width="1" stroke-dasharray="3 2"/>
+    <path d="M258 116 l3 -7 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 z" fill="#c4b5fd"/>
+    <rect x="276" y="113" width="68" height="4" fill="#ffffff" opacity="0.5" rx="1"/>
+    <rect x="276" y="121" width="52" height="4" fill="#ffffff" opacity="0.3" rx="1"/>
+    <rect x="258" y="140" width="40" height="14" fill="#a78bfa" opacity="0.8" rx="3"/>
+    <path d="M271 147 l4 4 l8 -8" fill="none" stroke="#ffffff" stroke-width="2"/>
+  </g>
+
+  <!-- Label -->
+  <text x="200" y="205" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" text-anchor="middle" fill="#ffffff">AI Project &amp; Task Platform</text>
+</svg>
